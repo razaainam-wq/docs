@@ -1,5 +1,5 @@
 ---
-title: "Google REST API Overview and Base URL"
+title: "Google REST API: Overview, Base URL, and Conventions"
 sidebarTitle: "Overview"
 description: "The Google REST API lets you manage agents, workflows, and webhooks programmatically. All endpoints are under https://api.google.com/v1."
 ---
@@ -10,7 +10,7 @@ The Google REST API gives you full programmatic control over your agents, workfl
 
 All API requests target the following base URL. Every endpoint path shown in this reference is relative to it.
 
-```
+```text
 https://api.google.com/v1
 ```
 
@@ -22,7 +22,7 @@ Every request must include a valid API key as a Bearer token in the `Authorizati
 Authorization: Bearer YOUR_API_KEY
 ```
 
-To generate or rotate your API keys, see the [Authentication guide](/configuration/authentication).
+To generate or rotate your API keys, see the [Authentication guide](/api/authentication).
 
 ## Request Format
 
@@ -37,9 +37,8 @@ Content-Type: application/json
 All responses return JSON. Successful responses wrap the result in a `data` field alongside a `meta` object that includes a unique `request_id` you can use when contacting support.
 
 ```json
-// Success
 {
-  "data": { ... },
+  "data": { },
   "meta": { "request_id": "req_abc123" }
 }
 ```
@@ -47,7 +46,6 @@ All responses return JSON. Successful responses wrap the result in a `data` fiel
 When a request fails, the response body contains an `error` object with a machine-readable `code`, a human-readable `message`, and the same `request_id` for tracing.
 
 ```json
-// Error
 {
   "error": {
     "code": "not_found",
@@ -79,7 +77,7 @@ GET /agents?limit=20&cursor=cur_abc123
 
 ```json
 {
-  "data": [ ... ],
+  "data": [ ],
   "meta": {
     "request_id": "req_abc123",
     "next_cursor": "cur_def456",

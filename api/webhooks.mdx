@@ -1,7 +1,7 @@
 ---
-title: "Webhooks API: Register and Manage Webhooks"
+title: "Webhooks API Reference: Register and Manage Webhooks"
 sidebarTitle: "Webhooks"
-description: "Register webhooks so Google can notify your application when agent runs complete, fail, or produce output events in real time."
+description: "Register outbound webhooks to receive real-time event notifications when agent runs complete or fail, and set up inbound webhook triggers."
 ---
 
 Google supports two complementary webhook patterns. **Outbound webhooks** let Google push real-time event notifications to your servers — for example, notifying your application the moment an agent run completes or fails. **Inbound webhooks** go the other direction: Google provides a unique URL per agent so that your external systems can trigger an agent run by sending an HTTP POST request. Together these two patterns unlock fully event-driven automation between Google and the rest of your infrastructure.
@@ -14,7 +14,15 @@ Register an endpoint URL and a list of event types you want to subscribe to. Whe
 
 ### GET /webhooks
 
-List all webhooks registered in your workspace.
+List all webhooks registered in your workspace. Results support cursor-based pagination.
+
+<ParamField query="limit" type="integer">
+  Number of webhooks to return per page. Defaults to `20`, maximum `100`.
+</ParamField>
+
+<ParamField query="cursor" type="string">
+  Pagination cursor returned by a previous request as `next_cursor`. Omit to start from the first page.
+</ParamField>
 
 <Tabs>
   <Tab title="Request">
@@ -104,6 +112,34 @@ Register a new webhook endpoint. Provide the URL Google will call, the events yo
   </Tab>
 </Tabs>
 
+## Error Responses
+
+The Webhooks API returns standard error shapes. Common errors you may encounter are listed below.
+
+**400 Bad Request** — returned when required fields are missing or the `events` array is empty.
+
+```json
+{
+  "error": {
+    "code": "bad_request",
+    "message": "The 'events' field is required and must contain at least one event name.",
+    "request_id": "req_ghi789"
+  }
+}
+```
+
+**422 Unprocessable Entity** — returned when the provided `url` is not a valid HTTPS URL.
+
+```json
+{
+  "error": {
+    "code": "unprocessable_entity",
+    "message": "The 'url' field must be a valid HTTPS URL.",
+    "request_id": "req_jkl012"
+  }
+}
+```
+
 ---
 
 ## Webhook Payload
@@ -119,7 +155,7 @@ When a subscribed event fires, Google sends a `POST` request to your registered 
     "run_id": "run_xyz789",
     "status": "completed",
     "duration_ms": 4200,
-    "output": { ... }
+    "output": { }
   }
 }
 ```

@@ -1,10 +1,10 @@
 ---
-title: "Workflows API: Create and Manage Workflows"
+title: "Workflows REST API: Build and Manage Agent Pipelines"
 sidebarTitle: "Workflows"
-description: "REST API reference for workflows: list all workflows, create a new workflow, retrieve details, and update workflow steps programmatically."
+description: "REST API reference for the Workflows API: list all workflows in your workspace and create multi-step automation pipelines for your agents."
 ---
 
-Workflows define the ordered sequence of actions an agent executes during a run. Each workflow belongs to a single agent and is made up of one or more steps — discrete units of work such as calling a third-party integration, transforming data, or sending a notification. Use the Workflows API to build, inspect, and iterate on these pipelines without touching the visual editor.
+Workflows define the ordered sequence of actions an agent executes during a run. Each workflow belongs to a single agent and is made up of one or more steps — discrete units of work such as calling a third-party integration, transforming data, or sending a notification. Use the Workflows API to build and inspect these pipelines without touching the visual editor.
 
 ---
 
@@ -140,20 +140,6 @@ Each step object supports the following fields:
       }'
     ```
   </Tab>
-  <Tab title="Step Structure Reference">
-    ```json
-    {
-      "id": "step_1",
-      "type": "action",
-      "integration": "slack",
-      "action": "send_message",
-      "inputs": {
-        "channel": "#alerts",
-        "text": "{{steps.previous.output}}"
-      }
-    }
-    ```
-  </Tab>
   <Tab title="Response">
     ```json
     {
@@ -186,157 +172,34 @@ Each step object supports the following fields:
   </Tab>
 </Tabs>
 
----
+## Error Responses
 
-### GET /workflows/{id}
+The Workflows API returns standard error shapes. Common errors you may encounter are listed below.
 
-Retrieve the full configuration of a single workflow, including all step definitions.
+**400 Bad Request** — returned when required fields are missing or the `steps` array is empty.
 
-<ParamField path="id" type="string" required>
-  The unique identifier of the workflow (e.g. `wfl_abc123`).
-</ParamField>
+```json
+{
+  "error": {
+    "code": "bad_request",
+    "message": "The 'steps' field is required and must contain at least one step.",
+    "request_id": "req_ghi789"
+  }
+}
+```
 
-<Tabs>
-  <Tab title="Request">
-    ```bash
-    curl https://api.google.com/v1/workflows/wfl_abc123 \
-      --request GET \
-      --header "Authorization: Bearer YOUR_API_KEY"
-    ```
-  </Tab>
-  <Tab title="Response">
-    ```json
-    {
-      "data": {
-        "id": "wfl_abc123",
-        "agent_id": "agt_abc123",
-        "name": "Ticket Routing Pipeline",
-        "steps": [
-          {
-            "id": "step_1",
-            "type": "action",
-            "integration": "zendesk",
-            "action": "get_ticket",
-            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
-          },
-          {
-            "id": "step_2",
-            "type": "action",
-            "integration": "slack",
-            "action": "send_message",
-            "inputs": {
-              "channel": "#support",
-              "text": "New ticket: {{steps.step_1.output.subject}}"
-            }
-          }
-        ],
-        "created_at": "2024-01-10T08:00:00Z",
-        "updated_at": "2024-01-12T14:00:00Z"
-      },
-      "meta": { "request_id": "req_ghi789" }
-    }
-    ```
-  </Tab>
-</Tabs>
+**404 Not Found** — returned when the specified `agent_id` does not exist.
 
----
-
-### PATCH /workflows/{id}
-
-Update the `name` or `steps` of an existing workflow. When you update `steps`, the entire steps array is replaced — include all steps you want to keep, not just the ones you are changing.
-
-<ParamField path="id" type="string" required>
-  The unique identifier of the workflow to update.
-</ParamField>
-
-<ParamField body="name" type="string">
-  New display name for the workflow.
-</ParamField>
-
-<ParamField body="steps" type="array">
-  Replacement steps array. Replaces all existing steps in the workflow.
-</ParamField>
-
-<Tabs>
-  <Tab title="Request">
-    ```bash
-    curl https://api.google.com/v1/workflows/wfl_abc123 \
-      --request PATCH \
-      --header "Authorization: Bearer YOUR_API_KEY" \
-      --header "Content-Type: application/json" \
-      --data '{
-        "name": "Ticket Routing Pipeline v2",
-        "steps": [
-          {
-            "id": "step_1",
-            "type": "action",
-            "integration": "zendesk",
-            "action": "get_ticket",
-            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
-          },
-          {
-            "id": "step_2",
-            "type": "action",
-            "integration": "slack",
-            "action": "send_message",
-            "inputs": {
-              "channel": "#support-escalations",
-              "text": "Escalated ticket: {{steps.step_1.output.subject}}"
-            }
-          },
-          {
-            "id": "step_3",
-            "type": "action",
-            "integration": "pagerduty",
-            "action": "create_incident",
-            "inputs": { "title": "{{steps.step_1.output.subject}}" }
-          }
-        ]
-      }'
-    ```
-  </Tab>
-  <Tab title="Response">
-    ```json
-    {
-      "data": {
-        "id": "wfl_abc123",
-        "agent_id": "agt_abc123",
-        "name": "Ticket Routing Pipeline v2",
-        "steps": [
-          {
-            "id": "step_1",
-            "type": "action",
-            "integration": "zendesk",
-            "action": "get_ticket",
-            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
-          },
-          {
-            "id": "step_2",
-            "type": "action",
-            "integration": "slack",
-            "action": "send_message",
-            "inputs": {
-              "channel": "#support-escalations",
-              "text": "Escalated ticket: {{steps.step_1.output.subject}}"
-            }
-          },
-          {
-            "id": "step_3",
-            "type": "action",
-            "integration": "pagerduty",
-            "action": "create_incident",
-            "inputs": { "title": "{{steps.step_1.output.subject}}" }
-          }
-        ],
-        "created_at": "2024-01-10T08:00:00Z",
-        "updated_at": "2024-01-15T11:20:00Z"
-      },
-      "meta": { "request_id": "req_jkl012" }
-    }
-    ```
-  </Tab>
-</Tabs>
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "Agent agt_abc123 not found.",
+    "request_id": "req_jkl012"
+  }
+}
+```
 
 <Note>
-  After updating a workflow's steps, trigger a manual test run via `POST /agents/{id}/run` to verify the updated pipeline behaves as expected before promoting the agent to `active`.
+  After creating a workflow, trigger a manual test run via `POST /agents/{id}/run` to verify the pipeline behaves as expected before promoting the agent to `active`.
 </Note>

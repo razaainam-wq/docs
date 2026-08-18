@@ -1,5 +1,5 @@
 ---
-title: "What Are AI Agents? Core Concepts Explained"
+title: "Understanding AI Agents: Core Concepts and Lifecycle"
 sidebarTitle: "Agents"
 description: "AI agents on Google are autonomous task runners that follow instructions, call tools, and complete multi-step workflows without manual intervention."
 ---
@@ -57,7 +57,7 @@ Choose the trigger type that matches how and when your agent should start a run.
     To trigger an agent programmatically, send a `POST` request to the run endpoint:
 
     ```bash
-    curl -X POST https://api.google.com/agents/{id}/run \
+    curl -X POST https://api.google.com/v1/agents/agt_abc123/run \
       -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{ "input": { "query": "Q4 sales summary" } }'
@@ -83,14 +83,14 @@ Choose the trigger type that matches how and when your agent should start a run.
     A webhook trigger fires an agent run when Google receives an HTTP `POST` request from an external system. The incoming request payload is passed directly to the agent as its input.
 
     Use webhook triggers for:
-    - Event-driven pipelines where a third-party service notifies Google (e.g., a payment processor, a form submission, or a CI/CD pipeline)
+    - Event-driven pipelines where a third-party service notifies Google (e.g., a payment processor, a form submission, or an external automation tool)
     - Real-time reactions to external state changes
     - Connecting Google agents to services that support outbound webhooks
 
     Register a webhook endpoint for your agent in the **Integrations → Webhooks** section of the dashboard, or via the API:
 
     ```bash
-    curl -X POST https://api.google.com/webhooks \
+    curl -X POST https://api.google.com/v1/webhooks \
       -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{ "agent_id": "agt_abc123", "event": "form.submitted" }'

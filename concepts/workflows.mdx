@@ -1,5 +1,5 @@
 ---
-title: "Workflows: How Agents Execute Multi-Step Tasks"
+title: "Workflows: Orchestrate Multi-Step Agent Executions"
 sidebarTitle: "Workflows"
 description: "Workflows define the sequence of steps an agent takes to complete a task, including branching logic, loops, and tool calls across integrations."
 ---
@@ -38,13 +38,13 @@ Steps are connected by the data they produce and consume. The output of one step
 
 Data flows through a workflow as a chain of step outputs. When a step completes, its result is stored under a key that matches the step's `id`. Every subsequent step in the workflow can reference that result using the template expression:
 
-```
+```text
 {{steps.step_name.output}}
 ```
 
 You can reference nested fields using dot notation:
 
-```
+```text
 {{steps.fetch_data.output.rows[0].email}}
 ```
 
