@@ -1,0 +1,96 @@
+---
+title: "Workflows: How Agents Execute Multi-Step Tasks"
+sidebarTitle: "Workflows"
+description: "Workflows define the sequence of steps an agent takes to complete a task, including branching logic, loops, and tool calls across integrations."
+---
+
+A workflow is the execution plan that lives inside every Google agent. When an agent is triggered, it does not simply send a single prompt to a model and return — it works through a structured sequence of steps you design, where each step can call an external tool, evaluate a condition, iterate over a list, or reshape data before passing it to the next step. Workflows give you precise control over how your agent reasons, what it does at each stage, and how it handles the unexpected.
+
+## What Is a Workflow?
+
+A workflow is an ordered sequence of steps that an agent executes from top to bottom during a run. Each step in the workflow performs exactly one job:
+
+- **Call a tool or integration** — query a database, send a message, read a file, or hit an HTTP endpoint.
+- **Transform data** — parse, format, filter, or enrich the output from a previous step before passing it forward.
+- **Make a decision** — evaluate a condition and route execution down different branches depending on the result.
+- **Iterate** — loop over a collection of items and apply the same step logic to each one.
+
+Steps are connected by the data they produce and consume. The output of one step becomes the available input for every step that follows it, and you reference that data using a simple template syntax: `{{steps.step_name.output}}`.
+
+## Step Types
+
+<CardGroup cols={2}>
+  <Card title="Action Step" icon="bolt">
+    Calls a connected integration to perform a real-world operation — such as querying a database, sending an email, posting to Slack, or invoking an HTTP endpoint. Action steps are the primary way your agent interacts with external systems.
+  </Card>
+  <Card title="Condition Step" icon="code-branch">
+    Evaluates a logical expression and routes execution to one of two or more branches based on the result. Use condition steps to build if/else logic that adapts the workflow to different data states or outcomes.
+  </Card>
+  <Card title="Loop Step" icon="arrow-rotate-right">
+    Iterates over an array of items and runs a nested sequence of steps once for each item. Loop steps let your agent process lists — such as a set of records, files, or API responses — without duplicating step definitions.
+  </Card>
+  <Card title="Transform Step" icon="shuffle">
+    Applies a data transformation — such as filtering, mapping, aggregating, or formatting — to the output of a previous step. Transform steps keep your action steps clean by handling all data shaping in a dedicated, reusable layer.
+  </Card>
+</CardGroup>
+
+## Workflow Inputs and Outputs
+
+Data flows through a workflow as a chain of step outputs. When a step completes, its result is stored under a key that matches the step's `id`. Every subsequent step in the workflow can reference that result using the template expression:
+
+```
+{{steps.step_name.output}}
+```
+
+You can reference nested fields using dot notation:
+
+```
+{{steps.fetch_data.output.rows[0].email}}
+```
+
+The initial input passed to the agent when it is triggered is available as `{{trigger.input}}`, and you can reference it at any point in the workflow. The output of the final step in the workflow automatically becomes the agent's overall output, visible in the run log and returned in the API response.
+
+Here is a complete example of a three-step workflow that fetches data, formats it, and sends it as an email report:
+
+```json
+{
+  "name": "Send Weekly Report",
+  "steps": [
+    {
+      "id": "fetch_data",
+      "type": "action",
+      "integration": "database",
+      "action": "query"
+    },
+    {
+      "id": "format_report",
+      "type": "transform",
+      "input": "{{steps.fetch_data.output}}"
+    },
+    {
+      "id": "send_email",
+      "type": "action",
+      "integration": "email",
+      "action": "send",
+      "body": "{{steps.format_report.output}}"
+    }
+  ]
+}
+```
+
+## Error Handling
+
+Production workflows encounter unexpected conditions — an API returns an error, a record is missing a required field, or a downstream service is temporarily unavailable. Google gives you three tools to handle these situations gracefully.
+
+**Retry settings**
+Each action step has a configurable retry policy. You can set the maximum number of retry attempts and the backoff strategy (fixed or exponential). Retries are useful for transient failures like rate limits or network timeouts.
+
+**Error step branching**
+You can attach an `on_error` branch to any step. If that step fails after all retries are exhausted, the workflow routes to your error branch instead of stopping immediately. Use this to send an alert, log a record, or attempt a fallback action before the run ends.
+
+**Failure notifications**
+Enable failure notifications in your agent's settings to receive an alert — via email or webhook — whenever a run reaches the `failed` state. Notifications include the run ID, the step that failed, and the error message, so you can diagnose and fix issues quickly.
+
+<Tip>
+  For critical workflows, combine all three strategies: set a retry policy on each action step, define an error branch that logs the failure to a database, and enable failure notifications so your team is alerted immediately.
+</Tip>

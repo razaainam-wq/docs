@@ -1,0 +1,54 @@
+---
+title: "Google: AI Agent Platform for Workflow Automation"
+sidebarTitle: "Introduction"
+description: "Google lets you build, configure, and run AI agents that automate complex workflows. Connect your tools and let agents do the work."
+---
+
+Google is an AI agent platform built for teams that want to automate complex, multi-step workflows without writing brittle glue code. You define agents through a visual dashboard, connect them to your existing tools and data sources, and let them run — whether on a schedule, via webhook, or on demand through the REST API. From customer support triage to data pipeline orchestration, Google gives you the building blocks to put repetitive work on autopilot.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quick-start">
+    Get up and running in minutes
+  </Card>
+  <Card title="Agents" icon="robot" href="/concepts/agents">
+    Understand how agents work
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the full REST API
+  </Card>
+  <Card title="Integrations" icon="plug" href="/concepts/integrations">
+    Connect your tools
+  </Card>
+</CardGroup>
+
+## What You Can Build
+
+Google adapts to a wide range of automation use cases. Here are a few common patterns teams use today.
+
+<CardGroup cols={3}>
+  <Card title="Customer Support Automation" icon="headset">
+    Route incoming tickets, draft responses, and escalate edge cases — all without human intervention on routine requests.
+  </Card>
+  <Card title="Data Pipeline Agents" icon="database">
+    Extract, transform, and load data across sources on a schedule or in response to real-time events from your stack.
+  </Card>
+  <Card title="Workflow Orchestration" icon="diagram-project">
+    Chain multi-step agent pipelines that hand off context between stages, branch on conditions, and report results back to your team.
+  </Card>
+</CardGroup>
+
+## How It Works
+
+Getting from idea to running agent takes three steps.
+
+<Steps>
+  <Step title="Create an Agent">
+    Open the Google dashboard and click **New Agent**. Give your agent a name, choose a base model, and describe its goal in plain language. The platform uses your description to pre-populate a starter workflow you can refine.
+  </Step>
+  <Step title="Configure Its Workflow">
+    Use the visual workflow editor to add steps, set conditions, and define the inputs and outputs for each stage. Chain multiple actions together into a pipeline, and use the built-in test runner to validate behavior before you go live.
+  </Step>
+  <Step title="Connect Integrations and Run">
+    Attach third-party integrations — databases, SaaS tools, webhooks, or your own APIs — so your agent has the context and permissions it needs. Then trigger a run from the dashboard, via a scheduled rule, or programmatically with a single `POST /agents/{id}/run` call.
+  </Step>
+</Steps>

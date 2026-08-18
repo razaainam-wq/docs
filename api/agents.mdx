@@ -1,0 +1,302 @@
+---
+title: "Agents API: Create, Run, and Manage Agents"
+sidebarTitle: "Agents"
+description: "REST API reference for managing AI agents: list, create, retrieve, update, delete, and trigger agent runs via the Google API."
+---
+
+The Agents API is the core of the Google platform. Use it to programmatically create and configure AI agents, update their instructions and trigger settings, delete agents you no longer need, and fire agent runs with custom input data — all without touching the visual dashboard.
+
+---
+
+### GET /agents
+
+List all agents in your workspace. Results are returned in reverse-chronological order and support cursor-based pagination.
+
+<ParamField query="limit" type="integer">
+  Number of agents to return per page. Defaults to `20`, maximum `100`.
+</ParamField>
+
+<ParamField query="cursor" type="string">
+  Pagination cursor returned by a previous request as `next_cursor`. Omit to start from the first page.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter agents by status. Accepted values: `active`, `inactive`, `draft`.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents?limit=2&status=active \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": [
+        {
+          "id": "agt_abc123",
+          "name": "Support Triage Agent",
+          "description": "Classifies and routes incoming support tickets.",
+          "status": "active",
+          "trigger": { "type": "webhook" },
+          "created_at": "2024-01-10T08:00:00Z",
+          "updated_at": "2024-01-12T14:22:00Z"
+        },
+        {
+          "id": "agt_def456",
+          "name": "Daily Report Agent",
+          "description": "Generates and emails a daily metrics summary.",
+          "status": "active",
+          "trigger": { "type": "scheduled", "cron": "0 9 * * *" },
+          "created_at": "2024-01-08T11:30:00Z",
+          "updated_at": "2024-01-08T11:30:00Z"
+        }
+      ],
+      "meta": {
+        "request_id": "req_abc123",
+        "next_cursor": "cur_ghi789",
+        "limit": 2
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### POST /agents
+
+Create a new agent in your workspace. The agent is created in `draft` status by default. Set the `trigger` object to define how the agent is invoked.
+
+<ParamField body="name" type="string" required>
+  Display name for the agent. Must be unique within the workspace.
+</ParamField>
+
+<ParamField body="description" type="string">
+  A short description of what the agent does. Shown in the dashboard and included in logs.
+</ParamField>
+
+<ParamField body="trigger" type="object">
+  Defines how the agent is invoked. The `type` field is required within this object and accepts `"manual"`, `"scheduled"`, or `"webhook"`. Scheduled triggers require an additional `cron` field.
+</ParamField>
+
+<ParamField body="instructions" type="string">
+  Natural-language instructions that guide the agent's behavior and decision-making at runtime.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents \
+      --request POST \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "name": "Slack Notifier Agent",
+        "description": "Sends Slack alerts when anomalies are detected.",
+        "trigger": { "type": "webhook" },
+        "instructions": "When called, analyze the incoming payload and post a formatted summary to the #alerts Slack channel."
+      }'
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "agt_xyz789",
+        "name": "Slack Notifier Agent",
+        "description": "Sends Slack alerts when anomalies are detected.",
+        "status": "draft",
+        "trigger": { "type": "webhook" },
+        "instructions": "When called, analyze the incoming payload and post a formatted summary to the #alerts Slack channel.",
+        "created_at": "2024-01-15T09:00:00Z",
+        "updated_at": "2024-01-15T09:00:00Z"
+      },
+      "meta": { "request_id": "req_def456" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### GET /agents/{id}
+
+Retrieve the full configuration and metadata for a single agent by its ID.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the agent (e.g. `agt_abc123`).
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents/agt_abc123 \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "agt_abc123",
+        "name": "Support Triage Agent",
+        "description": "Classifies and routes incoming support tickets.",
+        "status": "active",
+        "trigger": { "type": "webhook" },
+        "instructions": "Read the incoming ticket, determine its category and priority, then route it to the correct team queue.",
+        "created_at": "2024-01-10T08:00:00Z",
+        "updated_at": "2024-01-12T14:22:00Z"
+      },
+      "meta": { "request_id": "req_ghi789" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### PATCH /agents/{id}
+
+Update one or more fields on an existing agent. Only the fields you include in the request body are changed — all other fields remain unchanged.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the agent to update.
+</ParamField>
+
+<ParamField body="name" type="string">
+  New display name for the agent.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Updated description for the agent.
+</ParamField>
+
+<ParamField body="instructions" type="string">
+  Revised natural-language instructions to change the agent's runtime behavior.
+</ParamField>
+
+<ParamField body="trigger" type="object">
+  Updated trigger configuration. Replaces the entire existing trigger object.
+</ParamField>
+
+<ParamField body="status" type="string">
+  Set to `"active"` to enable the agent or `"inactive"` to disable it without deleting it.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents/agt_abc123 \
+      --request PATCH \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "status": "inactive",
+        "instructions": "Pause all routing until further notice."
+      }'
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "agt_abc123",
+        "name": "Support Triage Agent",
+        "description": "Classifies and routes incoming support tickets.",
+        "status": "inactive",
+        "trigger": { "type": "webhook" },
+        "instructions": "Pause all routing until further notice.",
+        "created_at": "2024-01-10T08:00:00Z",
+        "updated_at": "2024-01-15T10:05:00Z"
+      },
+      "meta": { "request_id": "req_jkl012" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### DELETE /agents/{id}
+
+Permanently delete an agent and all of its associated run history. This action cannot be undone.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the agent to delete.
+</ParamField>
+
+<Warning>
+  Deleting an agent also removes all historical run logs and metrics for that agent. Consider setting `status` to `"inactive"` instead if you may need this data in the future.
+</Warning>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents/agt_abc123 \
+      --request DELETE \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```
+    HTTP 204 No Content
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### POST /agents/{id}/run
+
+Trigger an immediate run of an agent. You can optionally pass a key-value `inputs` object to supply runtime data the agent can reference in its instructions and workflow steps.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the agent to run.
+</ParamField>
+
+<ParamField body="inputs" type="object">
+  Optional key-value pairs passed to the agent at runtime. Keys and values must be strings. The agent can reference these values in instructions using `{{inputs.key}}`.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/agents/agt_abc123/run \
+      --request POST \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "inputs": {
+          "ticket_id": "TKT-9921",
+          "priority": "high"
+        }
+      }'
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "run_id": "run_xyz789",
+        "agent_id": "agt_abc123",
+        "status": "running",
+        "started_at": "2024-01-15T10:30:00Z",
+        "inputs": {
+          "ticket_id": "TKT-9921",
+          "priority": "high"
+        }
+      },
+      "meta": { "request_id": "req_mno345" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Poll `GET /agents/{id}` or listen to the `agent.run.completed` webhook event to know when a run finishes and retrieve its output.
+</Tip>

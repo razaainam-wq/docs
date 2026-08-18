@@ -1,0 +1,248 @@
+---
+title: "Webhooks API: Register and Manage Webhooks"
+sidebarTitle: "Webhooks"
+description: "Register webhooks so Google can notify your application when agent runs complete, fail, or produce output events in real time."
+---
+
+Google supports two complementary webhook patterns. **Outbound webhooks** let Google push real-time event notifications to your servers — for example, notifying your application the moment an agent run completes or fails. **Inbound webhooks** go the other direction: Google provides a unique URL per agent so that your external systems can trigger an agent run by sending an HTTP POST request. Together these two patterns unlock fully event-driven automation between Google and the rest of your infrastructure.
+
+## Outbound Webhooks
+
+Register an endpoint URL and a list of event types you want to subscribe to. When a matching event occurs, Google sends a signed `POST` request to your URL with a JSON payload describing the event.
+
+---
+
+### GET /webhooks
+
+List all webhooks registered in your workspace.
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/webhooks \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": [
+        {
+          "id": "whk_abc123",
+          "url": "https://your-app.example.com/webhooks/google",
+          "events": ["agent.run.completed", "agent.run.failed"],
+          "created_at": "2024-01-10T08:00:00Z",
+          "updated_at": "2024-01-10T08:00:00Z"
+        },
+        {
+          "id": "whk_def456",
+          "url": "https://monitoring.example.com/ingest",
+          "events": ["agent.run.started"],
+          "created_at": "2024-01-12T10:30:00Z",
+          "updated_at": "2024-01-12T10:30:00Z"
+        }
+      ],
+      "meta": {
+        "request_id": "req_abc123",
+        "next_cursor": null,
+        "limit": 20
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### POST /webhooks
+
+Register a new webhook endpoint. Provide the URL Google will call, the events you want to receive, and an optional `secret` used to sign the payload so you can verify its authenticity.
+
+<ParamField body="url" type="string" required>
+  The HTTPS endpoint Google will send `POST` requests to when matching events occur. Must be publicly reachable.
+</ParamField>
+
+<ParamField body="events" type="array" required>
+  List of event names to subscribe to. Available events:
+  - `agent.run.started` — fires when a run begins
+  - `agent.run.completed` — fires when a run finishes successfully
+  - `agent.run.failed` — fires when a run terminates with an error
+</ParamField>
+
+<ParamField body="secret" type="string">
+  An optional secret string used to generate an HMAC-SHA256 signature attached to every outbound payload. Use this to verify that requests originate from Google. See [Verifying Webhook Signatures](#verifying-webhook-signatures) below.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/webhooks \
+      --request POST \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "url": "https://your-app.example.com/webhooks/google",
+        "events": ["agent.run.completed", "agent.run.failed"],
+        "secret": "your_signing_secret"
+      }'
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "whk_ghi789",
+        "url": "https://your-app.example.com/webhooks/google",
+        "events": ["agent.run.completed", "agent.run.failed"],
+        "created_at": "2024-01-15T09:00:00Z",
+        "updated_at": "2024-01-15T09:00:00Z"
+      },
+      "meta": { "request_id": "req_def456" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+## Webhook Payload
+
+When a subscribed event fires, Google sends a `POST` request to your registered URL with the following JSON body. Your endpoint must respond with a `2xx` status code within 10 seconds — Google retries failed deliveries up to three times with exponential back-off.
+
+```json
+{
+  "event": "agent.run.completed",
+  "timestamp": "2024-01-15T10:30:00Z",
+  "data": {
+    "agent_id": "agt_abc123",
+    "run_id": "run_xyz789",
+    "status": "completed",
+    "duration_ms": 4200,
+    "output": { ... }
+  }
+}
+```
+
+<ResponseField name="event" type="string">
+  The name of the event that triggered this payload (e.g. `agent.run.completed`).
+</ResponseField>
+
+<ResponseField name="timestamp" type="string">
+  ISO 8601 timestamp indicating when the event occurred.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Event-specific data.
+  <Expandable title="data fields">
+    <ResponseField name="agent_id" type="string">
+      The ID of the agent involved in the event.
+    </ResponseField>
+    <ResponseField name="run_id" type="string">
+      The unique ID of the agent run.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      Final run status: `completed` or `failed`.
+    </ResponseField>
+    <ResponseField name="duration_ms" type="integer">
+      Total run duration in milliseconds.
+    </ResponseField>
+    <ResponseField name="output" type="object">
+      The output produced by the agent run. Structure varies by agent configuration.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Verifying Webhook Signatures
+
+When you register a webhook with a `secret`, Google includes an `X-Google-Signature` header on every outbound request. The header value is the HMAC-SHA256 hex digest of the raw request body, computed using your secret. Always verify this signature before processing a payload to ensure it genuinely originates from Google.
+
+<Warning>
+  Verify the signature against the **raw** request body bytes before parsing the JSON. Parsing first can subtly alter whitespace or key ordering and cause legitimate requests to fail verification.
+</Warning>
+
+```javascript
+const crypto = require('crypto');
+
+function verifySignature(payload, signature, secret) {
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex');
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expected)
+  );
+}
+```
+
+Use it in an Express handler like this:
+
+```javascript
+app.post('/webhooks/google', (req, res) => {
+  const signature = req.headers['x-google-signature'];
+  const isValid = verifySignature(req.rawBody, signature, process.env.WEBHOOK_SECRET);
+
+  if (!isValid) {
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
+
+  const { event, data } = req.body;
+  // Handle the event...
+  res.status(200).json({ received: true });
+});
+```
+
+<Tip>
+  Use `crypto.timingSafeEqual` rather than a plain `===` comparison to prevent timing-based attacks that could reveal information about your secret.
+</Tip>
+
+---
+
+## Inbound Webhooks
+
+Inbound webhooks let external systems trigger an agent run by sending an HTTP `POST` request to a unique, agent-scoped URL that Google generates for you. This is the simplest way to kick off an agent in response to an event in a third-party tool that supports outbound webhooks.
+
+To set up an inbound webhook:
+
+<Steps>
+  <Step title="Create an agent with a webhook trigger">
+    When creating or updating your agent, set the `trigger` field to `{ "type": "webhook" }`:
+
+    ```bash
+    curl https://api.google.com/v1/agents \
+      --request POST \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "name": "GitHub PR Agent",
+        "trigger": { "type": "webhook" }
+      }'
+    ```
+  </Step>
+  <Step title="Copy your agent's inbound webhook URL">
+    After creation, retrieve the agent via `GET /agents/{id}`. The response includes a `webhook_url` field — this is the unique URL you give to the external system.
+
+    ```json
+    {
+      "data": {
+        "id": "agt_abc123",
+        "name": "GitHub PR Agent",
+        "trigger": {
+          "type": "webhook",
+          "webhook_url": "https://hooks.google.com/trigger/agt_abc123/tkn_xyz"
+        }
+      }
+    }
+    ```
+  </Step>
+  <Step title="Configure the external system">
+    Paste the `webhook_url` into the external tool's outbound webhook settings (e.g. GitHub, Stripe, Typeform). When the external system fires, it sends a `POST` request to that URL and Google immediately starts an agent run, passing the incoming request body as the agent's `inputs`.
+  </Step>
+</Steps>
+
+<Note>
+  Each inbound webhook URL is scoped to a single agent. If you delete the agent, the URL is permanently invalidated. Generate a new agent and update the URL in your external system if you need to recreate it.
+</Note>

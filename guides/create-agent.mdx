@@ -1,0 +1,61 @@
+---
+title: "Create Your First AI Agent on Google"
+sidebarTitle: "Create an Agent"
+description: "Learn how to create a new AI agent on Google from scratch, configure its trigger, and prepare it for your first automated workflow run."
+---
+
+Creating your first AI agent on Google is the starting point for automating any task or workflow. This guide walks you through opening the dashboard, naming your agent, picking the right trigger, and saving it so you're ready to configure and run it.
+
+## Before You Begin
+
+Before you create an agent, make sure you have the following in place:
+
+- **A Google account** — Sign up at [google.com](https://google.com) if you don't have one yet.
+- **Dashboard access** — Log in to [dashboard.google.com](https://dashboard.google.com) and confirm you can see the main navigation sidebar.
+- **Appropriate permissions** — If you're joining an existing workspace, ask your admin to grant you at least the **Agent Editor** role.
+
+## Creating the Agent
+
+<Steps>
+  <Step title="Open the Dashboard">
+    Navigate to [dashboard.google.com](https://dashboard.google.com) in your browser. In the left sidebar, click **Agents** to open the agents list. If this is a fresh workspace, the list will be empty — that's expected.
+  </Step>
+
+  <Step title="Click New Agent">
+    In the top-right corner of the Agents page, click the **+ New Agent** button. A modal dialog will appear prompting you to provide basic details about your new agent.
+  </Step>
+
+  <Step title="Name Your Agent">
+    Enter a clear, descriptive name for your agent in the **Name** field. For example:
+
+    ```
+    Weekly Report Agent
+    ```
+
+    Optionally, add a short **Description** to explain what the agent does. Descriptions are visible to all workspace members and help teammates understand the agent's purpose at a glance.
+  </Step>
+
+  <Step title="Choose a Trigger">
+    Select how your agent will be activated. Google supports three trigger types:
+
+    | Trigger | Description |
+    |---|---|
+    | **Manual** | The agent runs only when you or a teammate explicitly start it from the dashboard or API. Best for on-demand tasks. |
+    | **Scheduled** | The agent runs automatically on a cron-style schedule you define (e.g., every Monday at 9 AM). Best for recurring tasks. |
+    | **Webhook** | The agent runs when an external service sends an HTTP POST request to a unique webhook URL. Best for event-driven automation. |
+
+    Choose the trigger that matches how you expect to invoke the agent. You can change this setting later from the agent editor.
+  </Step>
+
+  <Step title="Save">
+    Click **Create Agent** to save your new agent. Google will immediately open the agent editor, where you can configure instructions, add workflow steps, connect integrations, and refine execution settings.
+  </Step>
+</Steps>
+
+<Tip>
+  When working in a team, adopt a consistent naming convention for agents — for example, `[Team] - [Frequency] - [Task]` (e.g., `Sales - Daily - Lead Enrichment`). This makes it easy to filter and identify agents across a large workspace without opening each one individually.
+</Tip>
+
+## What's Next?
+
+Now that your agent exists, it needs instructions and workflow steps to actually do something useful. Head over to the [Configure an Agent](/guides/configure-agent) guide to set up your agent's core directive, add steps, define input parameters, and run your first test.

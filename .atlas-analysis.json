@@ -1,0 +1,97 @@
+{
+  "projectType": "saas",
+  "projectName": "Google",
+  "projectDescription": "A SaaS platform that lets users create, configure, and run AI agents to automate tasks and workflows.",
+  "theme": "luma",
+  "primaryColor": "#ef7025",
+  "lightColor": "#eec9bc",
+  "darkColor": "#4fa1ab",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quick-start"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/agents",
+              "concepts/workflows",
+              "concepts/integrations"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/create-agent",
+              "guides/configure-agent",
+              "guides/connect-integrations",
+              "guides/monitor-agents"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/environment",
+              "configuration/authentication"
+            ]
+          },
+          {
+            "group": "Troubleshooting",
+            "pages": [
+              "troubleshooting/common-issues",
+              "troubleshooting/faq"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/agents",
+              "api/workflows",
+              "api/webhooks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Create and configure AI agents through a visual interface",
+    "Automate workflows with multi-step agent pipelines",
+    "Connect third-party integrations and data sources",
+    "Monitor agent runs with real-time logs and metrics",
+    "Webhook support for event-driven automation",
+    "REST API for programmatic agent management"
+  ],
+  "publicApiSurface": [
+    "GET /agents — list all agents",
+    "POST /agents — create a new agent",
+    "GET /agents/{id} — retrieve agent details",
+    "PATCH /agents/{id} — update agent configuration",
+    "DELETE /agents/{id} — delete an agent",
+    "POST /agents/{id}/run — trigger an agent run",
+    "GET /workflows — list workflows",
+    "POST /workflows — create a workflow",
+    "GET /webhooks — list webhooks",
+    "POST /webhooks — register a webhook"
+  ]
+}

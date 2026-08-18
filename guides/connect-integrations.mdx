@@ -1,0 +1,114 @@
+---
+title: "Connect Integrations to Your AI Agent"
+sidebarTitle: "Connect Integrations"
+description: "Add third-party integrations to your agents so they can send messages, query databases, call APIs, and interact with external services."
+---
+
+Integrations are what transform your agent from a standalone AI model into a fully automated system. By connecting external services — such as Slack, Google Sheets, or your own internal APIs — your agent gains the ability to read data, write results, and trigger actions across your entire tech stack. This guide explains how to add, authenticate, use, and revoke integrations.
+
+## Adding an Integration
+
+<Steps>
+  <Step title="Open Your Agent in the Editor">
+    Navigate to [dashboard.google.com](https://dashboard.google.com), click **Agents** in the left sidebar, and select the agent you want to extend. This opens the agent editor.
+  </Step>
+
+  <Step title="Click the Integrations Tab">
+    At the top of the agent editor, click the **Integrations** tab. You'll see a list of integrations already connected to this agent (if any) and a **Browse Catalog** button.
+  </Step>
+
+  <Step title="Browse the Catalog and Select an Integration">
+    Click **Browse Catalog** to open the full integration library. Use the search bar or category filters to find the service you need. Click the integration card to open its detail page, then click **Add to Agent**.
+  </Step>
+
+  <Step title="Authenticate the Integration">
+    How you authenticate depends on the integration type:
+
+    - **OAuth integrations** — Click **Connect with [Service Name]**. You'll be redirected to the third-party service's authorization page. Grant the required permissions, and you'll be redirected back to Google automatically.
+    - **API key integrations** — Paste your API key into the **API Key** field. Some integrations also require a base URL or additional credentials — fill in all required fields.
+
+    Click **Save Connection** once authentication is complete.
+  </Step>
+
+  <Step title="Confirm the Connection">
+    After saving, the integration card displays a green **Connected** badge. The integration is now available as a selectable option in your workflow steps.
+  </Step>
+</Steps>
+
+## OAuth Integrations
+
+OAuth integrations use the industry-standard OAuth 2.0 authorization flow, which means you never share your password with Google. Here's what happens when you connect an OAuth integration:
+
+1. You click **Connect with [Service]** inside the Integrations tab.
+2. Your browser opens the service's official authorization page (e.g., Slack's or Google Sheets's login screen).
+3. You review the permissions Google is requesting and click **Allow** or **Authorize**.
+4. The service redirects you back to the Google dashboard with a secure token stored on your behalf.
+5. Google uses that token to make API calls on your agent's behalf for all future runs.
+
+**Commonly used OAuth integrations:**
+
+- **Slack** — Post messages, create channels, look up users, and react to events in any workspace you administer.
+- **Google Sheets** — Read and write cell data, append rows, create new sheets, and trigger agents when a spreadsheet changes.
+
+OAuth tokens can expire or be revoked by the external service. If your integration stops working, revisit the Integrations tab and reconnect using the same flow.
+
+## API Key Integrations
+
+API key integrations require you to supply a secret key issued by the third-party service. Follow these steps to locate and add your key safely:
+
+1. Log in to the third-party service's developer portal or settings page.
+2. Generate a new API key scoped to only the permissions your agent needs (principle of least privilege).
+3. Copy the key immediately — most services show it only once.
+4. Paste the key into the **API Key** field in the Google Integrations tab and click **Save Connection**.
+
+**Where to find API keys in popular services:**
+
+| Service | Location |
+|---|---|
+| OpenAI | [platform.openai.com](https://platform.openai.com) → API Keys |
+| Stripe | Dashboard → Developers → API Keys |
+| Twilio | Console → Account Info |
+| SendGrid | Settings → API Keys |
+
+<Note>
+  Never hardcode API keys directly in your agent's instructions or step configurations as plain text if those fields are logged or exported. Instead, use Google's **Secret Manager** (available under Workspace Settings → Secrets) to store sensitive credentials. Reference them in step inputs as `{{secrets.MY_API_KEY}}` — Google injects the value at run time without exposing it in logs.
+</Note>
+
+## Using the Integration in a Step
+
+Once an integration is connected, reference it inside any workflow step. When configuring a step, select the integration from the **Integration** dropdown, then choose an **Action**. Inputs can reference prior step outputs using the `{{stepName.field}}` template syntax.
+
+Below is an example step configuration object showing how a Slack integration is wired up to post a message:
+
+```json
+{
+  "step_name": "notify_slack",
+  "integration": "slack",
+  "action": "post_message",
+  "inputs": {
+    "channel": "#sales-team",
+    "text": "{{generate_report.summary}}"
+  }
+}
+```
+
+In this example, `{{generate_report.summary}}` pulls the `summary` output from a previous step named `generate_report` and passes it as the Slack message body.
+
+## Revoking Access
+
+To disconnect an integration from your agent:
+
+1. Open the agent in the editor and click the **Integrations** tab.
+2. Find the integration you want to remove and click the **⋯** menu on its card.
+3. Select **Disconnect**. Google immediately removes the stored credentials for this agent.
+4. Any workflow steps that referenced this integration will fail on the next run — update or remove those steps before re-enabling the agent.
+
+To fully revoke Google's access to a third-party service, also visit that service's security settings and remove the OAuth grant or invalidate the API key there.
+
+<Note>
+  The Integrations tab shows a colored status badge on each connected service:
+
+  - 🟢 **Green (Connected)** — The integration is active and credentials are valid.
+  - 🟡 **Yellow (Needs Reauth)** — The OAuth token has expired or the API key may have been rotated. Click **Reconnect** to refresh the credentials.
+  - 🔴 **Red (Error)** — Google encountered an error communicating with the service. Check the integration's error details and verify your credentials are correct.
+</Note>

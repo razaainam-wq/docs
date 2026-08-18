@@ -1,0 +1,115 @@
+---
+title: "What Are AI Agents? Core Concepts Explained"
+sidebarTitle: "Agents"
+description: "AI agents on Google are autonomous task runners that follow instructions, call tools, and complete multi-step workflows without manual intervention."
+---
+
+An AI agent on Google is a self-contained automation unit you configure once and deploy to run complex, multi-step tasks on your behalf. Each agent accepts a trigger, follows a set of instructions you define, calls external tools and integrations as needed, and produces a structured output — all without requiring you to intervene at each step. Whether you need to pull data from a database, summarize it with a language model, and send a report over email, a single agent handles the entire sequence from start to finish.
+
+## Agent Anatomy
+
+Every agent you build on Google is composed of six core elements that work together to define what the agent does and how it behaves.
+
+| Component | Description |
+|---|---|
+| **Name & Description** | A human-readable label and summary that identifies the agent in your dashboard and in API responses. |
+| **Trigger** | The event or condition that starts an agent run — manual invocation, a schedule, or an incoming webhook. |
+| **Instructions** | The prompt or logic that tells the agent what to do, in what order, and how to handle edge cases. |
+| **Steps** | The individual actions, decisions, and transformations that make up the agent's workflow. |
+| **Integrations** | The third-party tools and data sources the agent is authorized to call during a run. |
+| **Outputs** | The final result the agent produces — a file, a message, a database record, or a structured JSON payload. |
+
+## Agent Lifecycle
+
+When you build and run an agent, it moves through a predictable sequence of states from creation to completion.
+
+<Steps>
+  <Step title="Created">
+    You define the agent in the dashboard or via the API. The agent exists in your workspace but has not been configured or activated yet.
+  </Step>
+  <Step title="Configured">
+    You attach a trigger, write instructions, add workflow steps, and connect the integrations the agent needs. The agent is ready to be activated.
+  </Step>
+  <Step title="Triggered">
+    The agent receives a start signal — a manual click, a scheduled time, or an incoming webhook event — and a new run is queued.
+  </Step>
+  <Step title="Running">
+    The agent executes each workflow step in order, calling tools, processing data, and making decisions based on your instructions.
+  </Step>
+  <Step title="Completed (or Failed)">
+    The agent finishes all steps and writes its output, or it encounters an unrecoverable error and stops, recording the failure details in the run log.
+  </Step>
+</Steps>
+
+## Trigger Types
+
+Choose the trigger type that matches how and when your agent should start a run.
+
+<Tabs>
+  <Tab title="Manual">
+    A manual trigger lets you start an agent run on demand — either by clicking **Run** in the dashboard or by calling the API directly.
+
+    Use manual triggers for:
+    - One-off tasks you run when needed
+    - Testing and debugging agent behaviour during development
+    - Workflows initiated by a human decision rather than an event
+
+    To trigger an agent programmatically, send a `POST` request to the run endpoint:
+
+    ```bash
+    curl -X POST https://api.google.com/agents/{id}/run \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "input": { "query": "Q4 sales summary" } }'
+    ```
+  </Tab>
+  <Tab title="Scheduled">
+    A scheduled trigger starts an agent run automatically at a time interval you define using a cron expression. The agent runs in the background without any manual action.
+
+    Use scheduled triggers for:
+    - Recurring reports (daily, weekly, monthly)
+    - Periodic data syncs or clean-up jobs
+    - Monitoring tasks that poll an external source on a fixed cadence
+
+    **Example cron expressions:**
+
+    | Expression | Meaning |
+    |---|---|
+    | `0 9 * * 1` | Every Monday at 9:00 AM |
+    | `0 0 * * *` | Every day at midnight |
+    | `*/15 * * * *` | Every 15 minutes |
+  </Tab>
+  <Tab title="Webhook">
+    A webhook trigger fires an agent run when Google receives an HTTP `POST` request from an external system. The incoming request payload is passed directly to the agent as its input.
+
+    Use webhook triggers for:
+    - Event-driven pipelines where a third-party service notifies Google (e.g., a payment processor, a form submission, or a CI/CD pipeline)
+    - Real-time reactions to external state changes
+    - Connecting Google agents to services that support outbound webhooks
+
+    Register a webhook endpoint for your agent in the **Integrations → Webhooks** section of the dashboard, or via the API:
+
+    ```bash
+    curl -X POST https://api.google.com/webhooks \
+      -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "agent_id": "agt_abc123", "event": "form.submitted" }'
+    ```
+  </Tab>
+</Tabs>
+
+## Agent States
+
+At any point in time, an agent run is in one of the following states. Use these states to filter runs in the dashboard or when polling the API for status updates.
+
+| State | Description |
+|---|---|
+| `idle` | The agent is configured and active but no run is currently in progress. It is waiting for its next trigger. |
+| `running` | A run is actively in progress. The agent is executing workflow steps and calling integrations. |
+| `completed` | The run finished successfully. All steps executed without error and the output is available. |
+| `failed` | The run encountered an unrecoverable error. Check the run log for the error message and the step where the failure occurred. |
+| `paused` | The run has been manually paused or is waiting on a human-in-the-loop approval step before it can continue. |
+
+<Note>
+  Agents are stateless between runs by default. Data produced during one run is not automatically available to the next run. To persist context or memory across runs, connect a memory integration such as a database or a vector store from the **Integrations** panel.
+</Note>

@@ -1,0 +1,122 @@
+---
+title: "API Keys: Authenticate with the Google API"
+sidebarTitle: "Authentication"
+description: "Generate and manage API keys to authenticate your applications and scripts with the Google REST API. Learn how to pass keys and handle auth errors."
+---
+
+The Google REST API uses API key authentication. Every request you make to the API must include a valid API key passed as a Bearer token in the `Authorization` header. API keys are scoped to a workspace and can be restricted to specific permission scopes, giving you fine-grained control over what each key can do.
+
+<Warning>
+  Never commit API keys to source control. Store them as environment variables in your runtime environment or use a dedicated secrets manager such as HashiCorp Vault, AWS Secrets Manager, or 1Password Secrets Automation. If a key is accidentally exposed, revoke it immediately from **Settings → API Keys**.
+</Warning>
+
+## Generating an API Key
+
+<Steps>
+  <Step title="Open API Keys settings">
+    Navigate to **Settings → API Keys** in the left sidebar.
+  </Step>
+  <Step title="Create a new key">
+    Click **+ New API Key** in the top-right corner.
+  </Step>
+  <Step title="Add a label">
+    Enter a descriptive label that identifies where or how the key will be used (e.g. `Production App`, `CI/CD Pipeline`, `Local Dev`). Labels make it easier to audit and revoke keys later.
+  </Step>
+  <Step title="Set an optional expiry date">
+    Optionally choose an expiry date from the date picker. Google will automatically revoke the key at midnight UTC on the selected date and send you an expiry notification. If you leave this blank, the key does not expire.
+  </Step>
+  <Step title="Select scopes">
+    Choose the permission scopes this key requires. Grant only the scopes your application actually needs — see [API Key Scopes](#api-key-scopes) below for the full list.
+  </Step>
+  <Step title="Generate and copy the key">
+    Click **Generate**. A dialog displays your new API key — **copy it immediately**. For security reasons, Google will not show the full key value again after you close this dialog. If you lose the key, you must generate a new one.
+  </Step>
+</Steps>
+
+## Using Your API Key
+
+Pass your API key as a `Bearer` token in the `Authorization` header of every request. The examples below demonstrate how to call the `GET /agents` endpoint.
+
+<CodeGroup>
+
+```bash cURL
+curl https://api.google.com/v1/agents \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json"
+```
+
+```typescript TypeScript
+const response = await fetch('https://api.google.com/v1/agents', {
+  headers: {
+    'Authorization': `Bearer ${process.env.GOOGLE_API_KEY}`,
+    'Content-Type': 'application/json'
+  }
+});
+
+if (!response.ok) {
+  throw new Error(`API error: ${response.status} ${response.statusText}`);
+}
+
+const agents = await response.json();
+console.log(agents);
+```
+
+```python Python
+import os
+import requests
+
+headers = {
+    "Authorization": f"Bearer {os.environ['GOOGLE_API_KEY']}",
+    "Content-Type": "application/json",
+}
+
+response = requests.get("https://api.google.com/v1/agents", headers=headers)
+response.raise_for_status()
+agents = response.json()
+print(agents)
+```
+
+</CodeGroup>
+
+<Tip>
+  Store your API key in an environment variable (e.g. `GOOGLE_API_KEY`) and reference it in code rather than hard-coding the value. This keeps keys out of your source code and makes rotation easier.
+</Tip>
+
+## API Key Scopes
+
+When you create an API key, you select one or more scopes that determine what the key is permitted to do. A request made with a key that lacks the required scope returns a `403 Forbidden` error.
+
+| Scope | Permitted Actions |
+|---|---|
+| `agents:read` | List all agents (`GET /agents`) and retrieve agent details (`GET /agents/{id}`). |
+| `agents:write` | Create (`POST /agents`), update (`PATCH /agents/{id}`), and delete (`DELETE /agents/{id}`) agents. Requires `agents:read`. |
+| `agents:run` | Trigger an agent run (`POST /agents/{id}/run`). Requires `agents:read`. |
+| `workflows:read` | List all workflows (`GET /workflows`) and retrieve workflow details. |
+| `workflows:write` | Create (`POST /workflows`) and modify workflows. Requires `workflows:read`. |
+| `webhooks:read` | List registered webhooks (`GET /webhooks`). |
+| `webhooks:write` | Register new webhooks (`POST /webhooks`) and delete existing ones. Requires `webhooks:read`. |
+
+<Note>
+  Write scopes do not automatically include their corresponding read scope — you must select both explicitly when creating a key that needs full read/write access.
+</Note>
+
+## Authentication Errors
+
+The table below lists the authentication-related HTTP status codes you may encounter and how to resolve them.
+
+| Status Code | Error | Cause | Resolution |
+|---|---|---|---|
+| `401 Unauthorized` | `invalid_api_key` | The `Authorization` header is missing, malformed, or contains an invalid or revoked key. | Verify the header format is `Bearer YOUR_API_KEY`. Check that the key has not been revoked in **Settings → API Keys**. |
+| `403 Forbidden` | `insufficient_scope` | The API key does not have the scope required for the requested operation. | Edit the key in **Settings → API Keys** to add the missing scope, or generate a new key with the correct scopes. |
+| `429 Too Many Requests` | `rate_limit_exceeded` | Your workspace has exceeded the API rate limit for the current time window. | Wait for the window to reset (check the `Retry-After` response header for the wait time in seconds) or upgrade your plan for a higher rate limit. |
+
+## Revoking an API Key
+
+If a key is compromised, no longer needed, or has been accidentally exposed, revoke it immediately to prevent unauthorized access:
+
+1. Navigate to **Settings → API Keys**.
+2. Locate the key by its label in the list.
+3. Click the **⋯** menu next to the key and select **Revoke**.
+4. Confirm the action in the dialog that appears.
+
+Revocation is immediate — any in-flight requests using the revoked key will receive a `401 Unauthorized` response, and no new requests with that key will succeed. Revoked keys cannot be restored; generate a new key if continued API access is needed.

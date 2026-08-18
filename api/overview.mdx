@@ -1,0 +1,119 @@
+---
+title: "Google REST API Overview and Base URL"
+sidebarTitle: "Overview"
+description: "The Google REST API lets you manage agents, workflows, and webhooks programmatically. All endpoints are under https://api.google.com/v1."
+---
+
+The Google REST API gives you full programmatic control over your agents, workflows, and webhooks. Use it to create and configure agents, trigger runs, build automation pipelines, and integrate Google into your existing systems — all over standard HTTPS with JSON request and response bodies.
+
+## Base URL
+
+All API requests target the following base URL. Every endpoint path shown in this reference is relative to it.
+
+```
+https://api.google.com/v1
+```
+
+## Authentication
+
+Every request must include a valid API key as a Bearer token in the `Authorization` header. Requests without a valid key return `401 Unauthorized`.
+
+```http
+Authorization: Bearer YOUR_API_KEY
+```
+
+To generate or rotate your API keys, see the [Authentication guide](/configuration/authentication).
+
+## Request Format
+
+Send request bodies as JSON and include the `Content-Type: application/json` header on all `POST` and `PATCH` requests. Requests that omit this header or send malformed JSON return `400 Bad Request`.
+
+```http
+Content-Type: application/json
+```
+
+## Response Format
+
+All responses return JSON. Successful responses wrap the result in a `data` field alongside a `meta` object that includes a unique `request_id` you can use when contacting support.
+
+```json
+// Success
+{
+  "data": { ... },
+  "meta": { "request_id": "req_abc123" }
+}
+```
+
+When a request fails, the response body contains an `error` object with a machine-readable `code`, a human-readable `message`, and the same `request_id` for tracing.
+
+```json
+// Error
+{
+  "error": {
+    "code": "not_found",
+    "message": "Agent not found",
+    "request_id": "req_abc123"
+  }
+}
+```
+
+## Rate Limits
+
+The API enforces rate limits per API key to ensure platform stability. By default, each key is allowed **1 000 requests per minute**. When you exceed this limit the API returns `429 Too Many Requests`. Monitor the following response headers on every request to track your usage:
+
+| Header | Description |
+|---|---|
+| `X-RateLimit-Limit` | Maximum requests allowed per minute for your key |
+| `X-RateLimit-Remaining` | Requests remaining in the current window |
+| `X-RateLimit-Reset` | Unix timestamp (seconds) when the current window resets |
+
+If you consistently hit rate limits, consider batching requests or contacting support to discuss an increased limit for your plan.
+
+## Pagination
+
+List endpoints use **cursor-based pagination**. Pass `limit` to control how many records are returned per page (maximum 100, default 20) and `cursor` to fetch the next page. When more records are available, the response includes a `next_cursor` value — pass it as the `cursor` query parameter on your next request. When `next_cursor` is `null`, you have reached the last page.
+
+```http
+GET /agents?limit=20&cursor=cur_abc123
+```
+
+```json
+{
+  "data": [ ... ],
+  "meta": {
+    "request_id": "req_abc123",
+    "next_cursor": "cur_def456",
+    "limit": 20
+  }
+}
+```
+
+## Error Codes
+
+The API uses standard HTTP status codes. The table below describes each code you may encounter.
+
+| Status Code | Name | Description |
+|---|---|---|
+| `400` | Bad Request | The request body or query parameters are malformed or missing required fields. |
+| `401` | Unauthorized | No API key was provided, or the key is invalid or expired. |
+| `403` | Forbidden | Your API key does not have permission to perform this action. |
+| `404` | Not Found | The requested resource does not exist. |
+| `409` | Conflict | The request conflicts with the current state of a resource (e.g. duplicate name). |
+| `422` | Unprocessable Entity | The request is well-formed but contains invalid field values that fail validation. |
+| `429` | Too Many Requests | You have exceeded your rate limit. Wait until `X-RateLimit-Reset` before retrying. |
+| `500` | Internal Server Error | An unexpected error occurred on Google's servers. Retry with exponential back-off. |
+
+<CardGroup cols={2}>
+  <Card title="Agents API" icon="robot" href="/api/agents">
+    Create, configure, retrieve, update, delete, and trigger runs for your AI agents.
+  </Card>
+  <Card title="Workflows API" icon="diagram-project" href="/api/workflows">
+    Build and manage multi-step automation pipelines connected to your agents.
+  </Card>
+  <Card title="Webhooks API" icon="webhook" href="/api/webhooks">
+    Register outbound webhooks and set up inbound triggers for event-driven automation.
+  </Card>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    Learn how to generate API keys and authenticate every REST API request.
+  </Card>
+</CardGroup>

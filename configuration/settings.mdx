@@ -1,0 +1,73 @@
+---
+title: "Account and Workspace Settings in Google"
+sidebarTitle: "Settings"
+description: "Manage your Google account profile, workspace preferences, team members, billing plan, and notification settings from the Settings dashboard."
+---
+
+The Settings dashboard is your central hub for managing everything related to your Google account and workspace. From here you can update your personal profile, configure workspace-wide preferences, invite team members, adjust notification rules, and review your billing plan — all without leaving the platform.
+
+## Account Settings
+
+Your account settings control your personal profile information. Navigate to **Settings → Account** to update any of the following:
+
+- **Display Name** — The name shown to other team members across the platform.
+- **Email Address** — The email used for login and all platform notifications.
+- **Password** — Update your password at any time; Google requires a minimum of 12 characters.
+- **Profile Avatar** — Upload a photo or image to personalize your account.
+- **Timezone** — Set your local timezone so that run schedules and log timestamps display correctly for you.
+
+## Workspace Settings
+
+A workspace is the top-level container for all your agents, integrations, and API keys. Every resource you create belongs to exactly one workspace, and team members collaborate within a shared workspace. Navigate to **Settings → Workspace** to configure the following:
+
+- **Workspace Name** — A human-readable name displayed in the dashboard header and emails.
+- **Workspace Slug** — A URL-safe identifier used in API paths (e.g. `my-team`). Changing the slug updates all workspace-scoped API URLs.
+- **Default Timezone** — The fallback timezone applied to scheduled agent runs when no agent-level timezone is set.
+- **Allowed Domains** — Restrict team invitations to specific email domains (e.g. `@yourcompany.com`) to prevent unauthorized access.
+
+<Note>
+  Changes to workspace settings take effect immediately and apply to all team members sharing the workspace. Communicate significant changes — such as updating the workspace slug — to your team before saving.
+</Note>
+
+## Team Management
+
+Google workspaces support multiple collaborators with role-based access control. To invite a new team member, navigate to **Settings → Team**, click **+ Invite Member**, enter their email address, select a role, and click **Send Invite**. The invitee receives an email with a link to join your workspace.
+
+### Roles and Permissions
+
+Each team member is assigned one of three roles:
+
+| Permission | Admin | Editor | Viewer |
+|---|---|---|---|
+| View agents and workflows | ✅ | ✅ | ✅ |
+| Create and edit agents | ✅ | ✅ | ❌ |
+| Delete agents | ✅ | ❌ | ❌ |
+| Trigger agent runs | ✅ | ✅ | ❌ |
+| Manage integrations | ✅ | ✅ | ❌ |
+| View environment variables | ✅ | ✅ | ❌ |
+| Manage environment variables | ✅ | ❌ | ❌ |
+| Manage API keys | ✅ | ❌ | ❌ |
+| Invite and remove team members | ✅ | ❌ | ❌ |
+| Change workspace settings | ✅ | ❌ | ❌ |
+| Manage billing | ✅ | ❌ | ❌ |
+
+To remove a team member, click the **⋯** menu next to their name on the Team page and select **Remove from Workspace**. Removing a member immediately revokes their access; any agents or workflows they created remain in the workspace.
+
+## Notification Preferences
+
+Google can notify you via email or Slack when important events occur. Navigate to **Settings → Notifications** to configure your preferences for each of the following event types:
+
+- **Agent Run Failures** — Get alerted immediately when an agent run exits with an error.
+- **Run Completions** — Receive a summary notification each time an agent run finishes successfully.
+- **System Alerts** — Stay informed about platform maintenance windows, degraded service, and quota warnings.
+
+To connect Slack, click **Connect Slack** in the Notifications panel and follow the OAuth prompts to authorize the Google Slack app for your chosen channel.
+
+## Billing and Usage
+
+Navigate to **Settings → Billing** to view your current subscription plan, monitor consumption, and manage payment details.
+
+- **Current Plan** — Displays your active plan tier (Free, Pro, or Enterprise) along with its included limits.
+- **Usage Metrics** — Shows month-to-date counts for agent runs and API calls, plotted against your plan limits. Usage resets on your monthly billing date.
+- **Upgrade Plan** — Click **Upgrade** to compare plan tiers and select a new plan. Changes take effect immediately and are prorated for the current billing cycle.
+- **Payment Method** — Add or update a credit card or request an invoice if you are on the Enterprise tier.

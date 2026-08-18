@@ -1,0 +1,98 @@
+---
+title: "Environment Variables and Secrets Management"
+sidebarTitle: "Environment"
+description: "Store API keys, tokens, and sensitive configuration as encrypted environment variables accessible to your agents at runtime."
+---
+
+Environment variables in Google give you a secure way to store sensitive values — such as API keys, OAuth tokens, and database credentials — without embedding them directly in your agent configurations. All variable values are encrypted at rest and injected into your agents at runtime, so they are never exposed in logs, workflow definitions, or API responses.
+
+<Warning>
+  Environment variable values are **write-only**. Once you save a variable, its value cannot be read back through the UI — you can only overwrite it with a new value or delete the variable entirely. Store your secrets in a password manager before saving them to Google.
+</Warning>
+
+## Adding Environment Variables
+
+<Steps>
+  <Step title="Open the Environment panel">
+    Navigate to **Settings → Environment** in the left sidebar.
+  </Step>
+  <Step title="Create a new variable">
+    Click **+ Add Variable** in the top-right corner of the panel.
+  </Step>
+  <Step title="Enter the variable name and value">
+    In the dialog that appears, type a name following the `UPPER_SNAKE_CASE` convention (e.g. `OPENAI_API_KEY`) and paste the secret value into the **Value** field.
+  </Step>
+  <Step title="Save the variable">
+    Click **Save**. The value is immediately encrypted and stored. The panel will show the variable name and a masked placeholder — the actual value is never displayed again.
+  </Step>
+  <Step title="Confirm availability">
+    The variable is now available to all agents in your workspace. Any agent run started after saving will have access to the new value automatically.
+  </Step>
+</Steps>
+
+## Using Variables in Agents
+
+Reference any environment variable inside your workflow step configurations using the `{{env.VARIABLE_NAME}}` template syntax. Google resolves these references at runtime before the step executes, ensuring the secret is never stored in the workflow definition itself.
+
+The example below shows a workflow step that calls an external API using a stored key:
+
+```json
+{
+  "step": "call_openai",
+  "type": "http_request",
+  "config": {
+    "url": "https://api.openai.com/v1/chat/completions",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer {{env.OPENAI_API_KEY}}",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "model": "gpt-4o",
+      "messages": [
+        { "role": "user", "content": "{{inputs.prompt}}" }
+      ]
+    }
+  }
+}
+```
+
+You can use `{{env.VARIABLE_NAME}}` in any string field within a workflow step, including URLs, headers, body payloads, and connection strings.
+
+## Variable Scopes
+
+Google supports two levels of scope for environment variables:
+
+- **Workspace-level variables** — Defined in **Settings → Environment** and available to every agent in the workspace. Use this scope for shared credentials like a central database URL or a shared API key.
+- **Agent-level variables** — Defined inside an individual agent's configuration panel under **Agent Settings → Environment**. These override any workspace-level variable that shares the same name, allowing you to give a specific agent different credentials without affecting others.
+
+When an agent run starts, Google merges both scopes and resolves conflicts by giving agent-level variables priority over workspace-level ones.
+
+## Security Best Practices
+
+Follow these practices to keep your secrets secure:
+
+- **Never log secret values.** Avoid printing `{{env.VARIABLE_NAME}}` directly to a log step output; log only the outcome of the operation that used the secret.
+- **Rotate keys regularly.** Set a schedule to rotate third-party API keys every 90 days, or immediately after any suspected exposure.
+- **Use least-privilege API keys.** When generating credentials for a third-party service, grant only the permissions your agent actually needs — read-only where possible.
+- **Audit variable access.** Review which agents have used environment variables by navigating to **Settings → Audit Log** and filtering by the `env.read` event type.
+- **Limit who can manage variables.** Only workspace Admins can create, update, or delete environment variables. Ensure you grant the Admin role only to trusted team members.
+
+## Rotating a Variable
+
+When a secret expires or is compromised, update it without deleting and recreating the variable:
+
+<Steps>
+  <Step title="Locate the variable">
+    Navigate to **Settings → Environment** and find the variable you want to rotate in the list.
+  </Step>
+  <Step title="Open the edit dialog">
+    Click the **Edit** (pencil) icon next to the variable name.
+  </Step>
+  <Step title="Enter the new value">
+    Clear the **Value** field and paste the new secret. The variable name stays the same, so no changes to your workflow configurations are required.
+  </Step>
+  <Step title="Save">
+    Click **Save**. The updated value takes effect on the next agent run — in-progress runs continue using the value that was active when they started.
+  </Step>
+</Steps>

@@ -1,0 +1,126 @@
+---
+title: "Configure Agent Instructions, Steps, and Settings"
+sidebarTitle: "Configure an Agent"
+description: "Set up your agent's instructions, workflow steps, input parameters, and execution settings to define exactly how it behaves when triggered."
+---
+
+After creating an agent, you need to configure what it actually does. This guide covers every configuration section in the agent editor: writing clear instructions for the underlying AI model, building a multi-step workflow, defining the inputs your agent accepts, tuning execution settings, and running your first test.
+
+## Agent Instructions
+
+The **Instructions** field is the core directive you give to the AI model powering your agent. Think of it as a system prompt: it tells the agent who it is, what its goal is, and how to behave across every run.
+
+**Best practices for writing instructions:**
+
+- Be explicit about the agent's role and objective in the first sentence.
+- Break multi-part tasks into a numbered list so the model follows a predictable order.
+- Specify the desired output format (e.g., a JSON object, a Markdown report, a Slack message).
+- Avoid ambiguous language — if an edge case matters, describe how to handle it.
+
+Here is an example set of instructions for a sales-reporting agent:
+
+```
+You are a data analyst agent. Your job is to:
+1. Fetch the latest sales data from the database
+2. Summarize the key metrics
+3. Format the summary as a report
+4. Send the report to the sales-team Slack channel
+```
+
+Open the **Instructions** tab in the agent editor, paste or type your instructions, and click **Save** before moving on.
+
+## Adding Workflow Steps
+
+Workflow steps define the concrete actions the agent takes when it runs. Each step maps to an integration action — such as querying a database, calling an API, or posting a message — and can receive inputs from previous steps.
+
+<Steps>
+  <Step title="Click + Add Step">
+    In the agent editor, scroll to the **Workflow** section and click **+ Add Step**. A step panel opens on the right side of the screen.
+  </Step>
+
+  <Step title="Choose a Step Type">
+    Select the step type that matches the action you want to perform:
+
+    | Step Type | When to use |
+    |---|---|
+    | **Integration Action** | Interact with a connected third-party service (Slack, Google Sheets, etc.) |
+    | **HTTP Request** | Call any external REST API directly |
+    | **Transform** | Reshape or filter data between steps using a code snippet |
+    | **Condition** | Branch the workflow based on a true/false check |
+    | **Loop** | Iterate over a list of items and run subsequent steps for each |
+  </Step>
+
+  <Step title="Configure the Step">
+    After selecting a step type, complete the configuration panel:
+
+    1. **Select an integration** — Choose a connected integration from the dropdown, or add a new one.
+    2. **Select an action** — Pick the specific action within that integration (e.g., *Post Message* for Slack).
+    3. **Map inputs** — Fill in each required input field. You can type a static value or use the `{{` shorthand to reference an output from a previous step (e.g., `{{step1.report_text}}`).
+  </Step>
+
+  <Step title="Connect Steps by Mapping Outputs">
+    Each step exposes its outputs in the step panel's **Outputs** section once you save it. Reference these outputs in downstream steps using the template syntax `{{stepName.outputField}}`. This chains steps together into a coherent pipeline without writing any custom glue code.
+  </Step>
+</Steps>
+
+## Input Parameters
+
+Input parameters let you pass dynamic values into an agent at run time — for example, a date range, a user ID, or a JSON payload from a webhook. Define your inputs in the **Inputs** tab of the agent editor.
+
+Each input field has the following properties:
+
+<ParamField path="name" type="string" required>
+  A unique identifier for this input. Use lowercase letters and underscores (e.g., `report_date`). Reference it in steps with `{{inputs.report_date}}`.
+</ParamField>
+
+<ParamField path="type" type="string" required>
+  The data type of the input value. Supported types:
+
+  | Type | Description | Example value |
+  |---|---|---|
+  | `text` | Plain string value | `"2024-01-15"` |
+  | `number` | Integer or float | `42` |
+  | `boolean` | True or false flag | `true` |
+  | `json` | Arbitrary JSON object or array | `{"key": "value"}` |
+</ParamField>
+
+<ParamField path="description" type="string">
+  A human-readable explanation of what this input represents. Displayed in the manual run dialog and the API docs for your agent.
+</ParamField>
+
+<ParamField path="required" type="boolean" default="false">
+  When `true`, the agent will refuse to run if this input is not provided.
+</ParamField>
+
+## Execution Settings
+
+Execution settings control how the agent behaves at runtime — how long it can run, how it handles failures, and how many instances can run in parallel.
+
+<CardGroup cols={2}>
+  <Card title="Timeout" icon="clock">
+    Set the maximum wall-clock time a single run is allowed to take before Google automatically cancels it. The default is **5 minutes**; you can increase it up to **60 minutes** for long-running workflows. Cancelled runs appear with status `cancelled` in the Runs tab.
+  </Card>
+  <Card title="Retry Policy" icon="arrow-rotate-right">
+    Configure how many times Google retries a failed run before marking it as permanently `failed`. Set the **Max Attempts** (1–5) and the **Backoff Strategy** (fixed or exponential). Retries are useful for transient network or API errors.
+  </Card>
+  <Card title="Concurrency" icon="layer-group">
+    Control the maximum number of runs that can execute in parallel for this agent. The default is **1** (sequential). Increase this if your agent processes independent items in parallel — for example, enriching a batch of leads simultaneously.
+  </Card>
+  <Card title="Memory" icon="database">
+    When **Memory** is enabled, the agent retains a short-term context window across the steps within a single run, allowing it to reference earlier outputs in its reasoning. Disable memory for stateless agents to reduce latency and cost.
+  </Card>
+</CardGroup>
+
+## Testing Your Agent
+
+Before enabling your agent in production, use the **Test Run** feature to verify it behaves as expected.
+
+1. In the agent editor, click **Test Run** in the top toolbar.
+2. A dialog appears — enter sample values for each of your defined input parameters.
+3. Click **Run Test**. Google executes the agent in an isolated test environment that does not affect production data.
+4. Watch the **Logs** panel at the bottom of the editor for live, step-by-step output. Each step prints its inputs, outputs, and any errors in real time.
+5. If a step fails, the log entry highlights the exact error message and the step name so you can pinpoint the issue immediately.
+
+<Warning>
+  **Test mode is not the same as Production mode.** In test mode, certain integrations may use sandbox credentials or mock responses. Always verify that your production integration credentials are correctly configured before enabling the agent for real workflows. A successful test run does not guarantee identical behavior in production if the underlying data or credentials differ.
+</Warning>

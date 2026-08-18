@@ -1,0 +1,178 @@
+---
+title: "Frequently Asked Questions About Google Agents"
+sidebarTitle: "FAQ"
+description: "Answers to the most frequently asked questions about Google AI agents, including pricing, limits, data security, integrations, and account management."
+---
+
+This page collects the questions users ask most often about Google. Whether you are evaluating the platform for the first time, setting up your first agent, or managing a team workspace, you will find direct answers here organized by topic. If your question is not covered, visit the [Common Issues](/troubleshooting/common-issues) page for troubleshooting guidance or reach out to the support team.
+
+## General
+
+<Accordion title="What is Google?">
+  Google is a SaaS platform that lets you create, configure, and run AI agents to automate tasks and workflows — without writing infrastructure code. You use a visual dashboard to build agents, connect them to third-party services and data sources, and monitor their activity with real-time logs and metrics. For teams that prefer a programmatic approach, Google also provides a REST API for full agent management.
+</Accordion>
+
+<Accordion title="Do I need coding experience to use Google?">
+  No. Google is designed for users at all technical levels. The visual dashboard lets you build, configure, and run agents entirely through a point-and-click interface — no code required. If you prefer to work programmatically, the REST API gives developers full control over agent creation, configuration, and execution. Both approaches are fully supported and can be used together within the same workspace.
+</Accordion>
+
+<Accordion title="What AI model do agents use?">
+  Agents run on Google's built-in large language model (LLM) capabilities, which are managed and optimized by the platform. You do not need to provision or manage any model infrastructure yourself. You can shape how an agent reasons and responds by providing natural-language instructions in the agent's **System Instructions** field — for example, specifying tone, output format, or domain constraints. Advanced model behavior options are available under the agent's **Configuration → Model Settings** panel.
+</Accordion>
+
+## Agents and Workflows
+
+<Accordion title="How many agents can I create?">
+  The number of agents you can create depends on your plan. Each plan tier defines a maximum number of active agents per workspace. To see the limits for your current plan and compare them against higher tiers, navigate to **Settings → Billing**. If you need more agents than your plan allows, you can upgrade directly from that page.
+</Accordion>
+
+<Accordion title="Can agents run in parallel?">
+  Yes. Google supports concurrent agent runs, and you can control the degree of parallelism per agent. Open the agent's **Advanced Settings** and adjust the **Max Concurrent Runs** value to set how many instances of the agent can execute simultaneously. Running agents in parallel is useful for processing large batches of inputs or handling multiple incoming webhook events at the same time.
+</Accordion>
+
+<Accordion title="Can I share an agent with my team?">
+  Yes. All agents created within a workspace are automatically accessible to every member of that workspace. Access is governed by each member's role:
+
+  - **Admin** — full read, write, and delete permissions on all agents
+  - **Editor** — can create and modify agents but cannot delete them
+  - **Viewer** — can view agent configuration and run logs but cannot make changes
+
+  To manage team members and their roles, navigate to **Settings → Team**.
+</Accordion>
+
+<Accordion title="How do I duplicate an agent?">
+  To duplicate an agent, follow these steps:
+
+  <Steps>
+    <Step title="Open the Agents list">
+      Navigate to the **Agents** page from the left sidebar.
+    </Step>
+    <Step title="Open the agent's menu">
+      Locate the agent you want to duplicate and click the **kebab menu** (the three-dot icon) on the right side of its row.
+    </Step>
+    <Step title="Select Duplicate">
+      Click **Duplicate** from the dropdown menu. Google creates an exact copy of the agent, including its workflow configuration and settings, with the name **Copy of [original agent name]**.
+    </Step>
+    <Step title="Rename and configure the copy">
+      Open the duplicated agent, rename it to something meaningful, and make any configuration changes needed before putting it into use.
+    </Step>
+  </Steps>
+
+  <Note>
+    Duplicating an agent copies the workflow and configuration but does not copy integration credentials. Verify all integration connections are valid in the new agent before running it.
+  </Note>
+</Accordion>
+
+## Integrations
+
+<Accordion title="Which integrations are supported?">
+  Google supports the following integrations out of the box:
+
+  - **Slack** — send messages, post to channels, and react to events
+  - **Email** — send and receive emails via configured mail providers
+  - **HTTP/REST** — make calls to any external API with custom headers and authentication
+  - **Database** — read from and write to supported database types
+  - **Google Sheets** — read, write, and append rows in spreadsheets
+  - **Webhooks** — receive and emit events over HTTP to connect any service that supports webhooks
+
+  New integrations are added on a regular basis. To see the full and up-to-date list, navigate to the **Integrations** tab in the dashboard.
+</Accordion>
+
+<Accordion title="Can I use a custom API as an integration?">
+  Yes. Use the **HTTP/REST** integration to connect any external API that accepts HTTP requests. The HTTP/REST integration supports:
+
+  - Custom base URLs and endpoint paths
+  - Any HTTP method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`)
+  - Custom request headers, including `Authorization` headers for API key or Bearer token authentication
+  - Request body templating using workflow variables
+  - Response parsing and mapping to downstream steps
+
+  To add an HTTP/REST integration, go to **Integrations → Add Integration → HTTP/REST** and follow the setup wizard.
+</Accordion>
+
+<Accordion title="Are my integration credentials secure?">
+  Yes. Google protects your integration credentials using the following measures:
+
+  - **Encryption at rest** — all stored credentials, including API keys, OAuth tokens, and passwords, are encrypted using AES-256 before being written to disk
+  - **Encryption in transit** — all communication between Google and third-party services uses TLS 1.2 or higher
+  - **No logging of credentials** — credentials are never written to run logs, error messages, or any exportable data
+
+  Google employees do not have access to plaintext credential values. If you suspect a credential has been compromised, revoke it immediately in the third-party service and update the integration in the **Integrations** tab.
+</Accordion>
+
+## Security and Privacy
+
+<Accordion title="Where is my data stored?">
+  All Google data — including agent configurations, workflow definitions, run logs, and integration metadata — is stored on Google Cloud infrastructure. By default, data is stored in the United States. Enterprise plan customers can request data residency in alternative regions to meet compliance requirements. Contact the sales team or your account manager to discuss region options for your organization.
+</Accordion>
+
+<Accordion title="Can agents access my private data?">
+  Agents can only access data that you explicitly connect to them through integrations. An agent has no ability to access files, databases, services, or accounts that are not part of a configured and authorized integration in your workspace. You remain in full control of which data sources each agent can reach — you can review and revoke integration access at any time from the **Integrations** tab.
+</Accordion>
+
+<Accordion title="How do I delete my account?">
+  To permanently delete your account, follow these steps:
+
+  <Steps>
+    <Step title="Open Account Settings">
+      Navigate to **Settings → Account**.
+    </Step>
+    <Step title="Scroll to the Danger Zone section">
+      At the bottom of the Account settings page, locate the **Danger Zone** section.
+    </Step>
+    <Step title="Click Delete Account">
+      Click **Delete Account** and confirm the action when prompted.
+    </Step>
+  </Steps>
+
+  <Warning>
+    Account deletion is permanent and irreversible. All agents, workflows, run logs, and integration configurations in your workspace will be deleted immediately. There is no recovery option after this action is confirmed. Export any data you need to retain before proceeding.
+  </Warning>
+</Accordion>
+
+## Billing
+
+<Accordion title="What's included in the free plan?">
+  The free plan gives you everything you need to get started with Google at no cost:
+
+  - Up to **3 agents** in your workspace
+  - Up to **100 agent runs per month**
+  - Access to all core integrations
+  - Real-time logs and metrics
+  - **Community support** via the Google community forum
+
+  When you reach the limits of the free plan, you can upgrade at any time from **Settings → Billing** to unlock higher agent counts, additional monthly runs, and access to priority support.
+</Accordion>
+
+<Accordion title="How do I upgrade my plan?">
+  To upgrade your plan:
+
+  <Steps>
+    <Step title="Open Billing Settings">
+      Navigate to **Settings → Billing**.
+    </Step>
+    <Step title="Click Upgrade">
+      Click the **Upgrade** button to view available plan tiers and their features.
+    </Step>
+    <Step title="Select a plan">
+      Choose the plan that fits your needs and click **Select Plan**.
+    </Step>
+    <Step title="Enter payment details">
+      Provide your payment information and confirm the upgrade. Your new plan limits take effect immediately.
+    </Step>
+  </Steps>
+
+  <Note>
+    If you are upgrading mid-billing cycle, you will be charged a prorated amount for the remainder of the current period. Your next full billing cycle will be charged at the new plan rate.
+  </Note>
+</Accordion>
+
+<Accordion title="Can I cancel anytime?">
+  Yes. You can cancel your subscription at any time with no cancellation fee. To cancel:
+
+  1. Navigate to **Settings → Billing**.
+  2. Click **Manage Subscription**.
+  3. Select **Cancel Plan** and follow the confirmation steps.
+
+  After cancellation, your access to paid plan features continues until the end of the current billing period. At that point, your workspace downgrades to the free plan automatically. Your agents and data are retained, but any agents or runs that exceed free plan limits will be paused until you either upgrade again or reduce usage to within free tier limits.
+</Accordion>

@@ -1,0 +1,93 @@
+---
+title: "Integrations: Connect Your Tools to AI Agents"
+sidebarTitle: "Integrations"
+description: "Integrations let your agents interact with external services like Slack, email, databases, and APIs. Connect once and reuse across all agents."
+---
+
+Integrations are the bridge between your Google agents and the external world. Once you connect an integration — whether it is a messaging platform, a database, a spreadsheet, or a generic HTTP service — every agent in your workspace can call it as an action step without any additional setup. You authenticate once, Google stores the credentials securely, and you reference the integration by name in any workflow you build.
+
+## Available Integrations
+
+<CardGroup cols={3}>
+  <Card title="Slack" icon="slack">
+    Send messages, post to channels, create threads, and react to Slack events directly from your agent workflows.
+  </Card>
+  <Card title="Email" icon="envelope">
+    Send transactional and templated emails, attach files, and read incoming messages using standard SMTP or API-based providers.
+  </Card>
+  <Card title="Webhooks" icon="webhook">
+    Emit outbound HTTP events to any URL, or receive inbound events that trigger an agent run in real time.
+  </Card>
+  <Card title="Database" icon="database">
+    Query, insert, update, and delete records across PostgreSQL, MySQL, and other supported database engines.
+  </Card>
+  <Card title="HTTP / REST" icon="globe">
+    Call any external REST API with full control over method, headers, query parameters, and request body.
+  </Card>
+  <Card title="Google Sheets" icon="table">
+    Read from and write to Google Sheets to use spreadsheets as a lightweight data store or reporting output.
+  </Card>
+</CardGroup>
+
+## Connecting an Integration
+
+<Steps>
+  <Step title="Go to Integrations in the sidebar">
+    From your Google dashboard, click **Integrations** in the left sidebar. This opens the integrations catalog, where you can browse all available connectors and see which ones you have already configured.
+  </Step>
+  <Step title="Select the integration">
+    Find the integration you want to connect and click **Add Integration**. You will see a configuration panel that lists the required credentials and optional settings for that service.
+  </Step>
+  <Step title="Authenticate or authorize">
+    Depending on the integration, you will either:
+    - **OAuth** — click **Connect with [Service]** and complete the authorization flow in the pop-up window. Google receives a scoped access token on your behalf.
+    - **API key** — paste your API key or secret into the credential fields. Google encrypts and stores the key at rest.
+
+    Follow the on-screen prompts to complete the authentication step for the service you are connecting.
+  </Step>
+  <Step title="Test the connection">
+    Click **Test Connection** to verify that Google can reach the external service with the credentials you provided. A green confirmation message means the integration is active and ready to use in any workflow. If the test fails, double-check your credentials and ensure the external service is reachable.
+  </Step>
+</Steps>
+
+## Using Integrations in Workflows
+
+Once an integration is connected, reference it in any workflow step by setting the `integration` field to the integration's name and the `action` field to the specific operation you want to perform. The step will use the stored credentials automatically — you never embed secrets in the workflow definition itself.
+
+```json
+{
+  "id": "notify_team",
+  "type": "action",
+  "integration": "slack",
+  "action": "send_message",
+  "params": {
+    "channel": "#reports",
+    "text": "Weekly report ready: {{steps.format_report.output.summary}}"
+  }
+}
+```
+
+You can chain multiple integrations in a single workflow. For example, an agent can query a **database**, transform the results, write a summary to **Google Sheets**, and post a notification to **Slack** — all in one run, using a different integration at each step.
+
+<Warning>
+  Never share your integration credentials or commit them to source control. Google encrypts all stored credentials at rest, but you are responsible for rotating API keys and OAuth tokens regularly. If a credential is compromised, revoke it immediately in the external service and reconnect the integration with a new credential. Use the **Audit Log** in your workspace settings to review recent integration activity.
+</Warning>
+
+## Integration Permissions
+
+When you authenticate an integration, Google requests only the minimum set of permissions (scopes) required for the actions that integration supports. The table below lists the scopes requested for each integration and explains why each one is needed.
+
+| Integration | Scopes Requested | Why |
+|---|---|---|
+| **Slack** | `chat:write`, `channels:read`, `users:read` | Send messages to channels and look up channel and user information to address messages correctly. |
+| **Email** | `send`, `read` (optional) | Send outbound emails from your connected account. The `read` scope is only requested if you enable inbox-monitoring triggers. |
+| **Google Sheets** | `spreadsheets`, `drive.file` | Read from and write to spreadsheets you own or have been shared on. `drive.file` is scoped to files created by or opened with Google. |
+| **Database** | Connection-level credentials | Direct database connections use the permissions of the database user whose credentials you supply. Grant the minimum role needed for your queries. |
+| **HTTP / REST** | None (credential-defined) | Scopes are determined entirely by the API key or token you provide for the target service. |
+| **Webhooks** | None | Webhooks use a signing secret to verify payload authenticity; no OAuth scopes are involved. |
+
+<Accordion title="How to review or revoke integration permissions">
+  To review the permissions currently granted to a connected integration, go to **Integrations** in the sidebar and click the integration name. The detail panel shows the scopes that were granted and the date the connection was authorized.
+
+  To revoke access, click **Disconnect** on the integration detail panel. This removes the stored credentials from Google. You should also revoke the token or API key directly in the external service to ensure access is fully terminated.
+</Accordion>

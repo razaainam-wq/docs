@@ -1,0 +1,101 @@
+---
+title: "Monitor Agent Runs, Logs, and Performance"
+sidebarTitle: "Monitor Agents"
+description: "Use Google's monitoring dashboard to track agent run history, view real-time logs, debug failures, and set up alerts for critical issues."
+---
+
+Once your agents are running in production, visibility into their behavior is essential for maintaining reliable automations. Google provides a built-in monitoring suite that gives you a complete picture of every run — from high-level status and duration metrics down to individual step logs and error traces. This guide explains how to use the Runs dashboard, interpret logs and statuses, debug failures, and configure proactive alerts.
+
+## The Agent Runs Dashboard
+
+To access the Runs dashboard for a specific agent:
+
+1. Go to [dashboard.google.com](https://dashboard.google.com) and click **Agents** in the left sidebar.
+2. Select the agent you want to inspect.
+3. Click the **Runs** tab at the top of the agent detail page.
+
+The Runs tab displays a reverse-chronological table of every execution for that agent. Each row includes:
+
+| Column | Description |
+|---|---|
+| **Run ID** | A unique identifier for the run (e.g., `run_a1b2c3d4`). Use this ID when contacting support or correlating with external logs. |
+| **Status** | The current or final state of the run — see [Understanding Run Statuses](#understanding-run-statuses) below. |
+| **Trigger Time** | The exact timestamp (UTC) when the run was initiated. |
+| **Duration** | How long the run took from start to finish (or the elapsed time for still-active runs). |
+| **Trigger Source** | What initiated the run: `manual`, `scheduled`, `webhook`, or `api`. |
+
+## Viewing Run Logs
+
+Click any row in the Runs table to open the **Run Detail** view. This view shows a step-by-step breakdown of everything that happened during the run.
+
+**Key features of the Run Detail view:**
+
+- **Step timeline** — A visual list of steps in execution order, each showing its start time, duration, and final status (success or error).
+- **Step logs** — Click any step to expand its log entries. Each entry includes a timestamp, log level, and message.
+- **Live streaming** — For runs that are still `running`, the logs stream in real time. Refresh is automatic — you don't need to reload the page.
+
+**Log levels and what they mean:**
+
+| Level | Color | Description |
+|---|---|---|
+| `INFO` | Blue | Normal operational messages — step started, API call succeeded, output produced. |
+| `WARN` | Yellow | Non-fatal issues worth investigating — a slow API response, a deprecated field, a retried request. |
+| `ERROR` | Red | A step failed. The message includes the error type and details to help you diagnose the root cause. |
+
+## Understanding Run Statuses
+
+Every agent run transitions through a defined set of statuses during its lifecycle. Use this table to understand what each status means and what action (if any) you should take.
+
+| Status | Description | What to do |
+|---|---|---|
+| `queued` | The run has been accepted and is waiting for an available execution slot. | Wait — the run will start automatically when capacity is available. |
+| `running` | The run is actively executing. Steps are processing in order. | Monitor the live logs if real-time visibility is needed. |
+| `completed` | The run finished successfully. All steps executed without error. | Review the outputs and confirm the expected results were produced. |
+| `failed` | The run encountered an unrecoverable error and stopped. | Open the run detail view, find the error, and see [Debugging Failures](#debugging-failures) below. |
+| `cancelled` | The run was stopped — either manually by a user or automatically because it exceeded the configured timeout. | Check whether the timeout needs to be increased, or investigate why a manual cancellation occurred. |
+
+## Debugging Failures
+
+When an agent run shows a `failed` status, follow these steps to identify and resolve the issue:
+
+<Steps>
+  <Step title="Find the Failed Run">
+    In the **Runs** tab, locate the run with the `failed` status badge. Use the filter controls to narrow by status if you have a long run history (see the [tip below](#tip-filters) for details).
+  </Step>
+
+  <Step title="Open the Run Detail View">
+    Click the failed run's row to open its detail view. At the top, you'll see a summary banner with the overall error message and the timestamp of the failure.
+  </Step>
+
+  <Step title="Identify the Failing Step">
+    Scroll through the step timeline. The last step that executed before the failure is highlighted in red with an `ERROR` badge. Click it to expand the full error log, including the stack trace or API error response.
+  </Step>
+
+  <Step title="Check Integration Connections if Applicable">
+    If the failing step is an integration action (e.g., a Slack message or a database query), navigate to the **Integrations** tab and verify that the relevant integration shows a green **Connected** status. A yellow or red badge means the credentials need to be refreshed before the agent can run successfully.
+  </Step>
+
+  <Step title="Fix the Issue and Re-run">
+    After resolving the root cause — whether that's fixing a step configuration, updating credentials, or correcting an input value — return to the Run Detail view and click **Re-run**. Google creates a new run with the same trigger inputs and executes the agent from the beginning.
+  </Step>
+</Steps>
+
+## Setting Up Alerts
+
+Rather than manually checking the Runs dashboard for failures, configure Google to proactively notify you when something goes wrong.
+
+To set up alerts for an agent:
+
+1. Open the agent in the editor and click the **Settings** tab.
+2. Scroll to the **Alerts** section and click **+ Add Alert**.
+3. Choose a **Trigger Condition** — the most common option is **Run Failed**.
+4. Choose a **Notification Channel**:
+   - **Email** — Enter one or more email addresses. Google sends a formatted failure report with the run ID, error message, and a direct link to the run detail view.
+   - **Slack** — Select a connected Slack workspace and choose a target channel. Google posts a structured alert message with an actionable deep link.
+5. Click **Save Alert**.
+
+You can add multiple alerts with different conditions and channels — for example, a Slack alert for every failure and an email digest for runs that fail more than three times in a day.
+
+<Tip>
+  Use the **filter bar** at the top of the Runs tab to zero in on problematic runs quickly. Filter by **Status** (select `failed` or `cancelled`) and set a **Date Range** to a recent window — such as the last 24 hours — to see only the runs that need attention. Combine filters with a **Trigger Source** filter to isolate failures from a specific webhook or scheduled trigger. Save frequently-used filter combinations as a bookmark in your browser for one-click access during incident response.
+</Tip>

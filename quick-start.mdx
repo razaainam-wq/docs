@@ -1,0 +1,191 @@
+---
+title: "Get Started with Google AI Agents in Minutes"
+sidebarTitle: "Quick Start"
+description: "Set up your first AI agent on Google in under 5 minutes. Create an account, configure your agent, and trigger your first automated run."
+---
+
+This guide walks you through everything you need to get your first AI agent up and running on Google. By the end, you'll have a fully configured agent that can accept inputs, execute a multi-step workflow, and produce results — either triggered manually from the dashboard or via the REST API.
+
+## Prerequisites
+
+Before you begin, make sure you have the following:
+
+- A **Google account** (personal or workspace) to sign in to the dashboard
+- An **API key** (optional) if you plan to connect third-party integrations or trigger agents programmatically
+
+---
+
+## Steps
+
+<Steps>
+  <Step title="Create Your Account">
+    Navigate to [dashboard.google.com](https://dashboard.google.com) and click **Sign Up**. Enter your email address and choose a password, or continue with your existing Google account using single sign-on.
+
+    Once registered, check your inbox for a verification email and click the confirmation link. Your account will be activated and you'll land on the main dashboard, ready to create your first agent.
+  </Step>
+
+  <Step title="Create Your First Agent">
+    From the dashboard home, click **New Agent** in the top-right corner. A creation dialog will appear — fill in the following fields:
+
+    - **Name** — give your agent a clear, descriptive name (e.g., `Daily Report Summarizer`)
+    - **Description** — briefly explain what the agent does so you can identify it later
+    - **Trigger Type** — choose how the agent starts:
+      - **Manual** — you start it on demand from the dashboard or API
+      - **Schedule** — the agent runs automatically on a cron-based schedule you define
+      - **Webhook** — the agent fires in response to an incoming HTTP event
+
+    Click **Create Agent** to save. You'll be taken directly to the agent's configuration page.
+  </Step>
+
+  <Step title="Configure the Workflow">
+    Inside the agent editor, open the **Workflow** tab to define what your agent actually does when it runs.
+
+    - Click **Add Step** to insert a new action into the pipeline. Each step can call an integration, run a prompt, transform data, or branch on a condition.
+    - In the **Instructions** panel, write the prompt or set of directives that guide the agent's reasoning. Be specific — clear instructions produce more reliable results.
+    - Under **Input Parameters**, define any variables your agent needs at runtime (for example, `report_date` or `user_email`). Mark parameters as required if the agent cannot run without them.
+
+    Save your workflow by clicking **Save Changes** in the top toolbar.
+  </Step>
+
+  <Step title="Connect an Integration">
+    Connecting a third-party tool lets your agent send messages, fetch data, or take actions in external services.
+
+    Open the **Integrations** tab on your agent's configuration page and click **Add Integration**. Browse the catalog and select a service — for example:
+
+    - **Slack** — post messages to a channel when a run completes
+    - **Email** — send result summaries directly to an inbox
+    - **Google Sheets** — read from or write to a spreadsheet
+
+    Follow the OAuth or API-key prompts to authorize the connection. Once connected, the integration appears as an available action inside your workflow steps.
+
+    <Note>
+      Integrations are optional for this quick start. You can skip this step and add integrations later from **Settings → Integrations**.
+    </Note>
+  </Step>
+
+  <Step title="Run Your Agent">
+    With your workflow saved, click **Run Now** on the agent overview page. If your agent has required input parameters, a dialog will prompt you to supply their values before the run begins.
+
+    Once started, the **Live Logs** panel streams real-time output from each workflow step — you can watch the agent reason, call integrations, and produce its final result in real time. When the run completes, the **Result** panel displays the structured output alongside a full execution summary and timing breakdown.
+
+    Congratulations — your first agent run is complete!
+  </Step>
+</Steps>
+
+---
+
+<Tip>
+  Copy your agent's **API ID** from the agent overview page and store it somewhere handy (for example, in a `.env` file). You'll need it to trigger runs, fetch results, and update configuration programmatically through the REST API.
+</Tip>
+
+<Note>
+  You can trigger any agent run directly from the API without opening the dashboard. Replace `{agent_id}` with your agent's API ID and `YOUR_API_KEY` with a valid key from **Settings → API Keys**:
+
+  ```bash
+  curl -X POST https://api.google.com/v1/agents/{agent_id}/run \
+    -H "Authorization: Bearer YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"inputs": {}}'
+  ```
+</Note>
+
+---
+
+## Next Steps
+
+Now that your first agent is running, explore these guides to get more out of the platform:
+
+<CardGroup cols={2}>
+  <Card
+    title="Configure Your Agent"
+    icon="sliders"
+    href="/guides/configure-agent"
+  >
+    Dive deeper into agent settings — fine-tune prompts, manage input schemas, and control execution behavior.
+  </Card>
+  <Card
+    title="Connect Integrations"
+    icon="plug"
+    href="/guides/connect-integrations"
+  >
+    Browse the full integrations catalog and learn how to authenticate, manage, and use third-party tools in your workflows.
+  </Card>
+  <Card
+    title="Explore the API"
+    icon="code"
+    href="/api/overview"
+  >
+    Use the REST API to create agents, trigger runs, and manage workflows entirely from your own application or scripts.
+  </Card>
+  <Card
+    title="Monitor Agent Runs"
+    icon="chart-line"
+    href="/guides/monitor-agents"
+  >
+    Track run history, inspect real-time logs, set up alerts, and analyze performance metrics across all your agents.
+  </Card>
+</CardGroup>
+
+---
+
+## Troubleshooting
+
+If something isn't working as expected, the sections below cover the most common issues and how to resolve them quickly.
+
+### Agent Won't Start
+
+An agent can fail to start for several reasons. Use the accordions below to identify the cause and apply the appropriate fix.
+
+<Accordion title="Missing required inputs">
+  If your agent has one or more required input parameters, it cannot start without valid values for all of them.
+
+  **How to fix:**
+
+  1. Open the agent in the dashboard and click **Run Now**.
+  2. Check the input dialog that appears — any required field with a missing or empty value will be highlighted in red.
+  3. Fill in all required fields and click **Start Run** again.
+
+  To review which parameters are marked as required, go to the **Workflow** tab, open **Input Parameters**, and look for fields with the **Required** toggle enabled. If a parameter is required but should be optional, turn off the toggle and save.
+</Accordion>
+
+<Accordion title="Invalid or expired API key">
+  If your agent uses an API key to authenticate with an external service or the Google API itself, an invalid or expired key will prevent the run from starting.
+
+  **How to fix:**
+
+  1. Navigate to **Settings → API Keys** in the left sidebar.
+  2. Locate the key associated with the failing agent. If its status shows **Expired** or **Revoked**, click **Regenerate**.
+  3. Copy the new key and update any workflows, environment variables, or integration configurations that reference the old key.
+  4. Return to your agent and attempt the run again.
+
+  <Warning>
+    Regenerating a key immediately invalidates the previous one. Make sure to update all places where the old key is used before regenerating to avoid breaking other agents or integrations.
+  </Warning>
+</Accordion>
+
+<Accordion title="Integration not connected">
+  If a workflow step relies on an integration (such as Slack, email, or a database) that has been disconnected or had its authorization revoked, the agent will fail to start that step.
+
+  **How to fix:**
+
+  1. Open the agent and go to the **Integrations** tab.
+  2. Look for any integration showing a **Disconnected** or **Reconnect Required** status badge.
+  3. Click **Reconnect** next to the affected integration and follow the authorization flow (OAuth consent screen or API key entry).
+  4. Once the status returns to **Connected**, save your changes and re-run the agent.
+
+  If the integration still shows as disconnected after reconnecting, try removing it entirely and adding it again from the integrations catalog.
+</Accordion>
+
+<Accordion title="Quota or rate limit exceeded">
+  Google enforces usage quotas on agent runs, API calls, and certain integrations. If you've hit your plan's limits, new runs will be blocked until your quota resets or your plan is upgraded.
+
+  **How to fix:**
+
+  1. Go to **Settings → Usage & Billing** in the dashboard.
+  2. Review the **Quota** panel to see your current usage against each limit (runs per day, API calls per minute, etc.).
+  3. If a limit is reached, you have two options:
+     - **Wait** — most rate limits reset on a rolling window (per minute or per day). The panel shows the exact reset time.
+     - **Upgrade** — click **Upgrade Plan** to increase your quota limits immediately.
+
+  For integration-specific rate limits (for example, Slack API throttling), consult the integration's documentation and consider adding retry logic or reducing the frequency of workflow steps that call the integration.
+</Accordion>

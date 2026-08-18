@@ -1,0 +1,101 @@
+---
+title: "Authenticate API Requests with API Keys"
+sidebarTitle: "Authentication"
+description: "Pass your Google API key as a Bearer token in the Authorization header to authenticate every REST API request."
+---
+
+Every request to the Google REST API must be authenticated with an API key. You can generate and manage your API keys from the **Settings → API Keys** section of the Google dashboard. Once you have a key, include it as a Bearer token in the `Authorization` header of every request — the API rejects any request that is missing this header or supplies an invalid key.
+
+## Authorization Header
+
+Include the following header on every API request, replacing `YOUR_API_KEY` with your actual key.
+
+```http
+Authorization: Bearer YOUR_API_KEY
+```
+
+## Code Examples
+
+The examples below show how to authenticate a request to list your agents across three common environments.
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    curl https://api.google.com/v1/agents \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json"
+    ```
+  </Tab>
+  <Tab title="JavaScript / TypeScript">
+    ```typescript
+    const response = await fetch("https://api.google.com/v1/agents", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${process.env.GOOGLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error.message);
+    }
+
+    const { data } = await response.json();
+    console.log(data);
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    import os
+    import requests
+
+    api_key = os.environ["GOOGLE_API_KEY"]
+
+    response = requests.get(
+        "https://api.google.com/v1/agents",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+    )
+
+    response.raise_for_status()
+    data = response.json()["data"]
+    print(data)
+    ```
+  </Tab>
+</Tabs>
+
+## Error Responses
+
+When authentication fails, the API returns one of the following error responses.
+
+**401 Unauthorized** — returned when no API key is provided or the key is invalid or expired.
+
+```json
+{
+  "error": {
+    "code": "unauthorized",
+    "message": "Missing or invalid API key. Include a valid Bearer token in the Authorization header.",
+    "request_id": "req_abc123"
+  }
+}
+```
+
+**403 Forbidden** — returned when the API key is valid but lacks the permission required to perform the requested action.
+
+```json
+{
+  "error": {
+    "code": "forbidden",
+    "message": "Your API key does not have permission to perform this action.",
+    "request_id": "req_def456"
+  }
+}
+```
+
+<Warning>
+  Never embed your API key directly in client-side code, public repositories, or front-end bundles. Anyone who obtains your key can make API calls on your behalf. Store keys in environment variables or a secrets manager, and rotate any key you suspect has been compromised from the Google dashboard immediately.
+</Warning>

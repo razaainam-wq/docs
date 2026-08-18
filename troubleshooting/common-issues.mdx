@@ -1,0 +1,204 @@
+---
+title: "Troubleshoot Common Issues with Google Agents"
+sidebarTitle: "Common Issues"
+description: "Diagnose and fix the most common problems with Google AI agents, including startup failures, integration errors, and unexpected run behavior."
+---
+
+This page walks you through the most frequent issues users encounter when building and running agents on Google. Each section is organized by category — agent behavior, integrations, workflows, and API errors — so you can quickly locate the symptom that matches your situation and follow the recommended fix. Work through the relevant accordion items in order, as earlier checks often resolve later ones.
+
+## Agent Issues
+
+<Accordion title="Agent won't start">
+  If your agent fails to start, work through the following checks in order:
+
+  1. **Verify required inputs are provided.** Open the agent's configuration and confirm all required input fields have values. Missing required inputs will prevent the agent from initializing.
+  2. **Check API key validity.** Navigate to **Settings → API Keys** and confirm the key you are using is active and has not expired or been revoked.
+  3. **Inspect integration connections.** Go to the **Integrations** tab and confirm every integration used by the agent shows a green **Connected** status. A disconnected integration blocks the agent from starting.
+  4. **Review quota limits.** Check **Settings → Billing** to confirm you have not exceeded the agent run quota for your current plan. Upgrading your plan or waiting for quota to reset will unblock the agent.
+
+  <Tip>
+    Open the **Logs** panel for the agent and look at the most recent startup event — the error message there usually identifies the exact cause.
+  </Tip>
+</Accordion>
+
+<Accordion title="Agent runs but produces no output">
+  When an agent completes a run without returning any output, the issue is almost always in the workflow configuration:
+
+  1. **Check output mapping on each step.** Open the workflow editor and select the final step. Confirm that the **Output** field is mapped to the variable you expect the agent to return. Unmapped outputs are silently discarded.
+  2. **Review logs for silent errors.** Open **Logs** for the run and expand each step. Look for `WARN` or `ERROR` entries that indicate a step encountered a problem but did not throw a fatal exception.
+  3. **Confirm the correct step is marked as the terminal step.** In multi-branch workflows, verify that all branches terminate at a step with an output mapping and not an empty placeholder.
+
+  <Note>
+    A run that completes with status `SUCCESS` but empty output is not the same as a failed run. Always inspect per-step logs rather than relying on the top-level run status alone.
+  </Note>
+</Accordion>
+
+<Accordion title="Agent runs too slowly">
+  Slow agent runs are usually caused by one of three things:
+
+  1. **Loops without iteration limits.** Open the workflow editor and locate any **Loop** steps. Set a reasonable **Max Iterations** value to prevent unbounded loops from stalling the run.
+  2. **Slow integration responses.** Check the per-step timing in the **Logs** panel. If an integration step is consuming the majority of the run time, the third-party service may be throttling your requests or experiencing degraded performance. Consider adding a caching step or reducing the frequency of integration calls.
+  3. **Timeout settings.** Navigate to the agent's **Advanced Settings** and increase the **Step Timeout** value if legitimate steps are being cancelled prematurely. Set a timeout that reflects the expected maximum response time of your slowest integration.
+
+  <Tip>
+    Use the **Step Duration** column in the run logs to identify the specific step causing the delay before making changes.
+  </Tip>
+</Accordion>
+
+<Accordion title="Agent fails on every run">
+  When an agent fails consistently across all runs, follow these steps:
+
+  1. **Read the error message in the logs.** Open the **Logs** panel, select a failed run, and expand the step that shows a red **FAILED** status. The error message here is the most direct indicator of the root cause.
+  2. **Verify integration credentials.** Go to the **Integrations** tab and re-open each integration the agent uses. Confirm credentials are current — tokens expire and API keys can be rotated by third-party services without notice.
+  3. **Test individual steps in isolation.** In the workflow editor, use the **Test Step** button on each step to run it independently with sample data. This helps you narrow the failure to a specific step rather than debugging the full pipeline.
+  4. **Check for breaking changes in connected services.** If the agent was previously working, check whether the third-party API or service has released breaking changes that affect the request format or authentication method you are using.
+
+  <Warning>
+    Do not increase retry counts as a fix for a consistently failing agent. Retries will not resolve a configuration or credential problem and will consume your run quota.
+  </Warning>
+</Accordion>
+
+## Integration Issues
+
+<Accordion title="Integration shows 'Needs Reauthorization'">
+  This status means the OAuth token or session credential for the integration has expired or been invalidated:
+
+  1. Open the **Integrations** tab from the left navigation.
+  2. Locate the affected integration and click **Reauthorize**.
+  3. Complete the OAuth flow or re-enter the credentials for the third-party service.
+  4. Return to your agent and trigger a test run to confirm the integration is now connected.
+
+  <Note>
+    Some OAuth providers issue short-lived tokens. If reauthorization is required frequently, check the third-party service's token lifetime settings or switch to a long-lived API key if the service supports it.
+  </Note>
+</Accordion>
+
+<Accordion title="OAuth integration keeps disconnecting">
+  If an OAuth integration reconnects successfully but then disconnects again shortly afterward, the cause is typically external:
+
+  1. **Check if the third-party app revoked access.** Log in to the third-party service, navigate to its connected apps or authorized applications section, and confirm that Google is still listed. If it has been removed, re-authorize from the **Integrations** tab.
+  2. **Check for password or security changes.** If you recently changed your password or enabled two-factor authentication on the third-party account, existing OAuth tokens may have been invalidated automatically.
+  3. **Verify OAuth scopes.** When re-connecting, ensure you grant all requested permission scopes. Declining any scope during the OAuth flow may cause the integration to appear connected but then fail at runtime.
+
+  <Tip>
+    After reconnecting, run a manual agent test immediately to confirm the integration is stable before relying on scheduled or webhook-triggered runs.
+  </Tip>
+</Accordion>
+
+<Accordion title="API key integration returns 401">
+  A `401 Unauthorized` response from an API key–based integration means the key is being rejected by the third-party service:
+
+  1. **Verify the key is still valid.** Log in to the third-party service's developer console and confirm the API key exists and has not been deleted or disabled.
+  2. **Check key permissions.** Confirm the API key has the correct scopes or permission set required for the operations your agent performs. Read-only keys, for example, will fail on write operations.
+  3. **Re-enter the key in Google.** Navigate to **Integrations**, open the affected integration, click **Edit**, and paste in the correct key. Saving will update the stored credential immediately.
+  4. **Test the key directly.** Use a tool like the integration's built-in **Test Connection** button to validate the key outside of a full agent run.
+
+  <Warning>
+    Never share API keys in support tickets or public forums. If a key has been exposed, revoke it immediately in the third-party service and generate a new one.
+  </Warning>
+</Accordion>
+
+## Workflow Issues
+
+<Accordion title="Step output not accessible in next step">
+  If a downstream step cannot read the output of a previous step, the most likely cause is an incorrect output reference:
+
+  1. **Use the correct reference syntax.** To reference a previous step's output, use:
+     ```text
+     {{steps.step_id.output}}
+     ```
+     Replace `step_id` with the exact ID shown in the step's settings panel.
+  2. **Check the step ID.** Step IDs are case-sensitive and cannot contain spaces. Open the step settings and copy the ID value directly rather than typing it manually.
+  3. **Confirm the output field name.** If the step produces a structured object, reference specific fields using dot notation:
+     ```text
+     {{steps.step_id.output.field_name}}
+     ```
+  4. **Preview the output shape.** Run the workflow up to and including the producing step using **Test Step**, then inspect the **Output Preview** panel to see the exact structure and field names available.
+
+  <Note>
+    If a step produces an array, access individual items using index notation: `{{steps.step_id.output[0].field_name}}`.
+  </Note>
+</Accordion>
+
+<Accordion title="Condition step always takes the same branch">
+  When a condition step consistently routes to the same branch regardless of input, the issue is usually in the expression or the data types being compared:
+
+  1. **Inspect the condition expression.** Open the condition step and review the expression. Confirm the variable reference on the left side resolves to the value you expect — use **Test Step** to preview the value at runtime.
+  2. **Check data types.** A string `"true"` is not equal to a boolean `true`. If you are comparing a value from an integration response, wrap it in the appropriate conversion function (for example, `toBoolean()` or `toString()`) to normalize the type before comparison.
+  3. **Verify operator usage.** Ensure you are using the correct comparison operator. Equality (`==`) vs. strict equality (`===`), and `contains` vs. `startsWith`, produce different results depending on the data.
+  4. **Use the expression preview.** The condition step editor includes an **Evaluate** button that shows the result of the expression against the most recent test data. Use this to confirm the expression evaluates to the branch you intend.
+</Accordion>
+
+<Accordion title="Loop runs indefinitely">
+  An unbounded loop will consume your run quota and eventually time out. To fix this:
+
+  1. **Add a termination condition.** Every loop step must have an exit condition defined in the **Exit When** field. This condition is evaluated after each iteration, and the loop stops when it resolves to `true`.
+  2. **Set a max iterations limit.** Open the loop step settings and set a value in the **Max Iterations** field. This acts as a safety cap regardless of whether the exit condition is met. A value between 10 and 100 is appropriate for most use cases.
+  3. **Verify the loop variable advances.** If your loop increments a counter or processes items from a list, confirm the variable being used in the exit condition actually changes each iteration. A loop that reads a static variable will never exit naturally.
+
+  <Warning>
+    Runs that hit the maximum iteration limit will terminate with a `LOOP_LIMIT_EXCEEDED` error. Review your logs to distinguish a runaway loop from one that legitimately needs more iterations.
+  </Warning>
+</Accordion>
+
+## API Issues
+
+<Accordion title="401 Unauthorized">
+  A `401` response means the request is not authenticated. Follow these steps:
+
+  1. **Confirm the Authorization header is present.** Every API request must include a `Bearer` token in the `Authorization` header:
+     ```http
+     Authorization: Bearer YOUR_API_KEY
+     ```
+  2. **Regenerate your API key.** Navigate to **Settings → API Keys**, revoke the current key, and generate a new one. Update your integration or code with the new key immediately.
+  3. **Check for whitespace or encoding issues.** Pasting an API key can sometimes introduce invisible characters. Copy the key fresh from the dashboard and paste it directly into your request.
+
+  <Note>
+    API keys are workspace-scoped. If you are working across multiple workspaces, ensure you are using the key that belongs to the workspace containing the agent you are calling.
+  </Note>
+</Accordion>
+
+<Accordion title="429 Too Many Requests">
+  A `429` response means you have exceeded the rate limit for the API. To handle this:
+
+  1. **Implement exponential backoff.** When you receive a `429`, wait before retrying. Double the wait time with each successive retry, starting at one second:
+     ```python
+     import time
+
+     def call_with_backoff(fn, max_retries=5):
+         delay = 1
+         for attempt in range(max_retries):
+             response = fn()
+             if response.status_code != 429:
+                 return response
+             time.sleep(delay)
+             delay *= 2
+         raise Exception("Rate limit exceeded after max retries")
+     ```
+  2. **Read the rate limit headers.** The API returns headers that tell you your current limit and when it resets:
+     ```http
+     X-RateLimit-Limit: 1000
+     X-RateLimit-Remaining: 0
+     X-RateLimit-Reset: 1700000000
+     ```
+     Use the `X-RateLimit-Reset` timestamp to schedule your next request precisely.
+  3. **Review your request volume.** If you are consistently hitting rate limits, audit your code for unnecessary or redundant API calls (for example, polling when webhooks would be more efficient).
+  4. **Consider upgrading your plan.** Higher-tier plans include increased rate limits. Visit **Settings → Billing** to review plan options.
+</Accordion>
+
+<Accordion title="500 Internal Server Error">
+  A `500` response indicates an unexpected error on Google's servers. Take the following steps:
+
+  1. **Retry with backoff.** Transient server errors often resolve within seconds. Retry the request using exponential backoff as described in the `429` section above.
+  2. **Check the status page.** Visit the Google status page to see whether there is an active incident affecting the API. If an incident is posted, wait for the resolution before escalating.
+  3. **Capture the request ID.** The API includes a `X-Request-Id` header in every response. Note this value — it allows support to trace the exact request when you contact them.
+  4. **Contact support.** If the error persists for more than a few minutes and no incident is posted, reach out to support with the request ID, endpoint, and a sanitized version of your request payload.
+
+  <Warning>
+    Do not retry a `500` without backoff. Flooding the API with rapid retries during an incident can worsen response times for all users.
+  </Warning>
+</Accordion>
+
+<Note>
+  If your issue isn't listed here, check the [FAQ](/troubleshooting/faq) or contact support.
+</Note>

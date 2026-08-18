@@ -1,0 +1,342 @@
+---
+title: "Workflows API: Create and Manage Workflows"
+sidebarTitle: "Workflows"
+description: "REST API reference for workflows: list all workflows, create a new workflow, retrieve details, and update workflow steps programmatically."
+---
+
+Workflows define the ordered sequence of actions an agent executes during a run. Each workflow belongs to a single agent and is made up of one or more steps — discrete units of work such as calling a third-party integration, transforming data, or sending a notification. Use the Workflows API to build, inspect, and iterate on these pipelines without touching the visual editor.
+
+---
+
+### GET /workflows
+
+List all workflows in your workspace. Filter by agent to retrieve only the workflows associated with a specific agent.
+
+<ParamField query="limit" type="integer">
+  Number of workflows to return per page. Defaults to `20`, maximum `100`.
+</ParamField>
+
+<ParamField query="cursor" type="string">
+  Pagination cursor returned by a previous request as `next_cursor`. Omit to start from the first page.
+</ParamField>
+
+<ParamField query="agent_id" type="string">
+  Filter results to workflows belonging to the specified agent ID (e.g. `agt_abc123`).
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl "https://api.google.com/v1/workflows?agent_id=agt_abc123&limit=5" \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": [
+        {
+          "id": "wfl_abc123",
+          "agent_id": "agt_abc123",
+          "name": "Ticket Routing Pipeline",
+          "steps": [
+            {
+              "id": "step_1",
+              "type": "action",
+              "integration": "zendesk",
+              "action": "get_ticket"
+            },
+            {
+              "id": "step_2",
+              "type": "action",
+              "integration": "slack",
+              "action": "send_message"
+            }
+          ],
+          "created_at": "2024-01-10T08:00:00Z",
+          "updated_at": "2024-01-12T14:00:00Z"
+        }
+      ],
+      "meta": {
+        "request_id": "req_abc123",
+        "next_cursor": null,
+        "limit": 5
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### POST /workflows
+
+Create a new workflow and attach it to an agent. The `steps` array defines the ordered list of actions the agent executes. Each step can reference the output of a previous step using `{{steps.<step_id>.output}}` in its `inputs` field.
+
+<ParamField body="agent_id" type="string" required>
+  The ID of the agent this workflow belongs to.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  A descriptive name for the workflow, shown in the dashboard and run logs.
+</ParamField>
+
+<ParamField body="steps" type="array" required>
+  An ordered array of step objects that define the workflow. See the step structure below.
+</ParamField>
+
+Each step object supports the following fields:
+
+<Accordion title="Step object fields">
+  <ParamField body="id" type="string" required>
+    A unique identifier for the step within this workflow (e.g. `step_1`). Used to reference this step's output in subsequent steps.
+  </ParamField>
+  <ParamField body="type" type="string" required>
+    The category of operation. Currently supported: `"action"`.
+  </ParamField>
+  <ParamField body="integration" type="string" required>
+    The third-party integration to use (e.g. `"slack"`, `"zendesk"`, `"github"`).
+  </ParamField>
+  <ParamField body="action" type="string" required>
+    The specific action to perform within the integration (e.g. `"send_message"`, `"create_issue"`).
+  </ParamField>
+  <ParamField body="inputs" type="object">
+    Key-value pairs passed to the integration action. Values may use `{{steps.<id>.output}}` or `{{inputs.<key>}}` template syntax to reference dynamic data.
+  </ParamField>
+</Accordion>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/workflows \
+      --request POST \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "agent_id": "agt_abc123",
+        "name": "Anomaly Alert Pipeline",
+        "steps": [
+          {
+            "id": "step_1",
+            "type": "action",
+            "integration": "datadog",
+            "action": "get_alert",
+            "inputs": {
+              "alert_id": "{{inputs.alert_id}}"
+            }
+          },
+          {
+            "id": "step_2",
+            "type": "action",
+            "integration": "slack",
+            "action": "send_message",
+            "inputs": {
+              "channel": "#alerts",
+              "text": "{{steps.step_1.output}}"
+            }
+          }
+        ]
+      }'
+    ```
+  </Tab>
+  <Tab title="Step Structure Reference">
+    ```json
+    {
+      "id": "step_1",
+      "type": "action",
+      "integration": "slack",
+      "action": "send_message",
+      "inputs": {
+        "channel": "#alerts",
+        "text": "{{steps.previous.output}}"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "wfl_def456",
+        "agent_id": "agt_abc123",
+        "name": "Anomaly Alert Pipeline",
+        "steps": [
+          {
+            "id": "step_1",
+            "type": "action",
+            "integration": "datadog",
+            "action": "get_alert",
+            "inputs": { "alert_id": "{{inputs.alert_id}}" }
+          },
+          {
+            "id": "step_2",
+            "type": "action",
+            "integration": "slack",
+            "action": "send_message",
+            "inputs": { "channel": "#alerts", "text": "{{steps.step_1.output}}" }
+          }
+        ],
+        "created_at": "2024-01-15T09:45:00Z",
+        "updated_at": "2024-01-15T09:45:00Z"
+      },
+      "meta": { "request_id": "req_def456" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### GET /workflows/{id}
+
+Retrieve the full configuration of a single workflow, including all step definitions.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the workflow (e.g. `wfl_abc123`).
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/workflows/wfl_abc123 \
+      --request GET \
+      --header "Authorization: Bearer YOUR_API_KEY"
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "wfl_abc123",
+        "agent_id": "agt_abc123",
+        "name": "Ticket Routing Pipeline",
+        "steps": [
+          {
+            "id": "step_1",
+            "type": "action",
+            "integration": "zendesk",
+            "action": "get_ticket",
+            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
+          },
+          {
+            "id": "step_2",
+            "type": "action",
+            "integration": "slack",
+            "action": "send_message",
+            "inputs": {
+              "channel": "#support",
+              "text": "New ticket: {{steps.step_1.output.subject}}"
+            }
+          }
+        ],
+        "created_at": "2024-01-10T08:00:00Z",
+        "updated_at": "2024-01-12T14:00:00Z"
+      },
+      "meta": { "request_id": "req_ghi789" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+---
+
+### PATCH /workflows/{id}
+
+Update the `name` or `steps` of an existing workflow. When you update `steps`, the entire steps array is replaced — include all steps you want to keep, not just the ones you are changing.
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the workflow to update.
+</ParamField>
+
+<ParamField body="name" type="string">
+  New display name for the workflow.
+</ParamField>
+
+<ParamField body="steps" type="array">
+  Replacement steps array. Replaces all existing steps in the workflow.
+</ParamField>
+
+<Tabs>
+  <Tab title="Request">
+    ```bash
+    curl https://api.google.com/v1/workflows/wfl_abc123 \
+      --request PATCH \
+      --header "Authorization: Bearer YOUR_API_KEY" \
+      --header "Content-Type: application/json" \
+      --data '{
+        "name": "Ticket Routing Pipeline v2",
+        "steps": [
+          {
+            "id": "step_1",
+            "type": "action",
+            "integration": "zendesk",
+            "action": "get_ticket",
+            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
+          },
+          {
+            "id": "step_2",
+            "type": "action",
+            "integration": "slack",
+            "action": "send_message",
+            "inputs": {
+              "channel": "#support-escalations",
+              "text": "Escalated ticket: {{steps.step_1.output.subject}}"
+            }
+          },
+          {
+            "id": "step_3",
+            "type": "action",
+            "integration": "pagerduty",
+            "action": "create_incident",
+            "inputs": { "title": "{{steps.step_1.output.subject}}" }
+          }
+        ]
+      }'
+    ```
+  </Tab>
+  <Tab title="Response">
+    ```json
+    {
+      "data": {
+        "id": "wfl_abc123",
+        "agent_id": "agt_abc123",
+        "name": "Ticket Routing Pipeline v2",
+        "steps": [
+          {
+            "id": "step_1",
+            "type": "action",
+            "integration": "zendesk",
+            "action": "get_ticket",
+            "inputs": { "ticket_id": "{{inputs.ticket_id}}" }
+          },
+          {
+            "id": "step_2",
+            "type": "action",
+            "integration": "slack",
+            "action": "send_message",
+            "inputs": {
+              "channel": "#support-escalations",
+              "text": "Escalated ticket: {{steps.step_1.output.subject}}"
+            }
+          },
+          {
+            "id": "step_3",
+            "type": "action",
+            "integration": "pagerduty",
+            "action": "create_incident",
+            "inputs": { "title": "{{steps.step_1.output.subject}}" }
+          }
+        ],
+        "created_at": "2024-01-10T08:00:00Z",
+        "updated_at": "2024-01-15T11:20:00Z"
+      },
+      "meta": { "request_id": "req_jkl012" }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  After updating a workflow's steps, trigger a manual test run via `POST /agents/{id}/run` to verify the updated pipeline behaves as expected before promoting the agent to `active`.
+</Note>
